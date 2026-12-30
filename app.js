@@ -1,163 +1,102 @@
-let recognizer = null;
-let audioContext = null;
-let isRecording = false;
-let stream = null;
-
 const micButton = document.getElementById('micButton');
+const copyBtn = document.getElementById('copyBtn');
+const clearBtn = document.getElementById('clearBtn');
 const textArea = document.getElementById('transcribedText');
 const status = document.getElementById('status');
 
-// بررسی لود شدن کتابخانه
-function checkSherpaLoaded() {
-    if (typeof sherpa_onnx === 'undefined') {
-        status.textContent = '❌ خطا: کتابخانه Sherpa-ONNX لود نشد. لطفاً صفحه را رفرش کنید.';
-        status.style.color = 'red';
-        return false;
-    }
-    return true;
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+let recognition = null;
+let isRecording = false;
+let finalText = '';
+
+if (!SpeechRecognition) {
+    status.textContent = '❌ مرورگر شما پشتیبانی نمی‌کند. از Chrome اندروید استفاده کنید.';
+    status.style.color = 'red';
+    micButton.disabled = true;
+} else {
+    setupRecognition();
 }
 
-// لینک مستقیم فایل encoder از HuggingFace
-const ENCODER_URL = 'https://huggingface.co/ramin-mahmoodi/persian-zipformer-asr/resolve/main/encoder.int8.onnx';
+function setupRecognition() {
+    recognition = new SpeechRecognition();
+    recognition.lang = 'fa-IR';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
 
-// بارگذاری مدل
-async function loadModel() {
-    try {
-        // بررسی لود شدن کتابخانه
-        if (!checkSherpaLoaded()) {
-            return;
+    recognition.onresult = (event) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+            const transcript = event.results[i][0].transcript;
+            if (event.results[i].isFinal) {
+                finalText += transcript + ' ';
+            } else {
+                interim += transcript;
+            }
         }
-        
-        status.textContent = '✅ کتابخانه لود شد. در حال دانلود مدل...';
-        status.style.color = 'blue';
-        
-        // دانلود encoder از HuggingFace
-        status.textContent = '📥 دانلود encoder (114 مگابایت)... این کار فقط یک بار انجام می‌شود.';
-        const encoderResponse = await fetch(ENCODER_URL);
-        
-        if (!encoderResponse.ok) {
-            throw new Error('دانلود encoder ناموفق بود');
-        }
-        
-        const encoderBlob = await encoderResponse.blob();
-        const encoderURL = URL.createObjectURL(encoderBlob);
-        
-        // پیکربندی مدل
-        const config = {
-            featConfig: {
-                sampleRate: 16000,
-                featureDim: 80,
-            },
-            modelConfig: {
-                transducer: {
-                    encoder: encoderURL,
-                    decoder: "decoder.int8.onnx",
-                    joiner: "joiner.int8.onnx",
-                },
-                tokens: "tokens.txt",
-                numThreads: 2,
-                provider: "wasm",
-                modelType: "zipformer",
-            },
-            decodingMethod: "greedy_search",
-            maxActivePaths: 4,
-            enableEndpoint: true,
-            rule1MinTrailingSilence: 2.4,
-            rule2MinTrailingSilence: 1.2,
-        };
+        textArea.textContent = (finalText + interim).trim();
+    };
 
-        recognizer = new sherpa_onnx.OnlineRecognizer(config);
-        status.textContent = '✅ مدل آماده است! دکمه میکروفون را بزنید.';
-        status.style.color = 'green';
-        micButton.disabled = false;
-        
-    } catch (error) {
-        status.textContent = '❌ خطا در بارگذاری مدل: ' + error.message;
-        status.style.color = 'red';
-        console.error(error);
-    }
+    recognition.onerror = (event) => {
+        if (event.error === 'not-allowed') {
+            status.textContent = '❌ دسترسی به میکروفون رد شد.';
+            status.style.color = 'red';
+            stopRecording();
+        } else if (event.error === 'no-speech') {
+            status.textContent = 'صدایی شنیده نشد.';
+        } else if (event.error === 'network') {
+            status.textContent = '⚠️ اتصال اینترنت قطع شد. برای حالت آفلاین، بسته فارسی را در Chrome دانلود کنید.';
+            status.style.color = 'orange';
+        }
+    };
+
+    recognition.onend = () => {
+        if (isRecording) {
+            try { recognition.start(); } catch (e) {}
+        }
+    };
+
+    micButton.disabled = false;
+    status.textContent = '✅ آماده! دکمه را بزنید و صحبت کنید.';
+    status.style.color = 'green';
 }
 
-// شروع ضبط صدا
-async function startRecording() {
+function startRecording() {
+    finalText = '';
+    textArea.textContent = '';
     try {
-        const mediaStream = await navigator.mediaDevices.getUserMedia({ 
-            audio: { 
-                sampleRate: 16000,
-                channelCount: 1,
-                echoCancellation: true,
-                noiseSuppression: true
-            } 
-        });
-        
-        audioContext = new AudioContext({ sampleRate: 16000 });
-        const source = audioContext.createMediaStreamSource(mediaStream);
-        const processor = audioContext.createScriptProcessor(4096, 1, 1);
-        
-        stream = recognizer.createStream();
-        
-        processor.onaudioprocess = (e) => {
-            const inputData = e.inputBuffer.getChannelData(0);
-            const float32Array = new Float32Array(inputData);
-            
-            stream.acceptWaveform(float32Array, 16000);
-            
-            while (recognizer.isReady(stream)) {
-                recognizer.decode(stream);
-            }
-            
-            const result = recognizer.getResult(stream);
-            if (result.text) {
-                textArea.textContent = result.text;
-            }
-            
-            if (recognizer.isEndpoint(stream)) {
-                recognizer.reset(stream);
-            }
-        };
-        
-        source.connect(processor);
-        processor.connect(audioContext.destination);
-        
+        recognition.start();
         isRecording = true;
         micButton.textContent = '⏹️ توقف';
         micButton.classList.add('recording');
-        status.textContent = '🎤 در حال گوش دادن... (صحبت کنید)';
+        status.textContent = '🎤 در حال گوش دادن... صحبت کنید';
         status.style.color = '#666';
-        
-    } catch (error) {
-        status.textContent = '❌ دسترسی به میکروفون رد شد.';
-        console.error(error);
+    } catch (e) {
+        console.error(e);
     }
 }
 
-// توقف ضبط
 function stopRecording() {
-    if (audioContext) {
-        audioContext.close();
-        audioContext = null;
-    }
-    if (stream) {
-        stream = null;
-    }
     isRecording = false;
+    try { recognition.stop(); } catch (e) {}
     micButton.textContent = '🎤 شروع ضبط';
     micButton.classList.remove('recording');
     status.textContent = '✅ ضبط متوقف شد.';
 }
 
-// رویداد کلیک دکمه
 micButton.addEventListener('click', () => {
-    if (isRecording) {
-        stopRecording();
-    } else {
-        startRecording();
-    }
+    if (isRecording) stopRecording();
+    else startRecording();
 });
 
-// شروع - صبر کردن تا لود شدن کتابخانه
-window.addEventListener('load', () => {
-    setTimeout(() => {
-        loadModel();
-    }, 1000); // 1 ثانیه صبر برای لود شدن کامل کتابخانه
+copyBtn.addEventListener('click', () => {
+    navigator.clipboard.writeText(textArea.textContent).then(() => {
+        status.textContent = '📋 متن کپی شد!';
+    });
+});
+
+clearBtn.addEventListener('click', () => {
+    textArea.textContent = 'متن اینجا ظاهر می‌شود...';
+    finalText = '';
 });
