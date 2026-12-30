@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تایپیست - تایپ صوتی آفلاین</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>تایپیست</h1>
+        <div class="text-area" id="transcribedText">
+            متن اینجا ظاهر می‌شود...
+        </div>
+        <button id="micButton" class="mic-btn">
+            🎤 شروع ضبط
+        </button>
+        <p id="status">در حال بارگذاری مدل...</p>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/sherpa-onnx-wasm@1.10.30/dist/sherpa-onnx.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
