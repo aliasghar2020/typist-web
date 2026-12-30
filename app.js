@@ -84,7 +84,7 @@ function stopRecording() {
     micButton.classList.remove('recording');
     status.textContent = '✅ ضبط متوقف شد.';
 }
-
+status.style.color = 'green';
 micButton.addEventListener('click', () => {
     if (isRecording) stopRecording();
     else startRecording();
