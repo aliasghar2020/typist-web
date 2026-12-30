@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>تایپیست - تایپ صوتی آفلاین</title>
+    <title>تایپیست - تایپ صوتی فارسی</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,14 +12,15 @@
         <div class="text-area" id="transcribedText">
             متن اینجا ظاهر می‌شود...
         </div>
-        <button id="micButton" class="mic-btn" disabled>
+        <button id="micButton" class="mic-btn">
             🎤 شروع ضبط
         </button>
-        <p id="status">در حال بارگذاری کتابخانه...</p>
+        <div class="btn-row">
+            <button id="copyBtn" class="small-btn">📋 کپی متن</button>
+            <button id="clearBtn" class="small-btn">🗑️ پاک کردن</button>
+        </div>
+        <p id="status">آماده شروع</p>
     </div>
-    
-    <!-- استفاده از unpkg که پایدارتر است -->
-    <script src="https://unpkg.com/sherpa-onnx@1.10.30/dist/sherpa-onnx.js"></script>
     <script src="app.js"></script>
 </body>
 </html>
