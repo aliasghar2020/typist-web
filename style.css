@@ -50,23 +50,83 @@ h1 { text-align: center; color: #333; margin-bottom: 20px; }
     50% { transform: scale(1.03); }
 }
 .btn-row {
-    display: flex;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
     margin-top: 10px;
 }
 .small-btn {
-    flex: 1;
-    padding: 10px;
-    font-size: 14px;
+    padding: 10px 5px;
+    font-size: 13px;
     background: #f0f0f0;
     color: #333;
     border: 1px solid #ddd;
     border-radius: 8px;
     cursor: pointer;
+    transition: all 0.2s;
 }
+.small-btn:active { background: #e0e0e0; transform: scale(0.95); }
 #status {
     text-align: center;
     margin-top: 15px;
     color: #666;
     font-size: 14px;
 }
+
+/* بخش تاریخچه */
+.history-section {
+    margin-top: 25px;
+    border-top: 2px solid #eee;
+    padding-top: 15px;
+}
+.history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+.history-header h2 {
+    font-size: 16px;
+    color: #333;
+}
+.clear-history-btn {
+    background: #e74c3c;
+    color: white;
+    border: none;
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 12px;
+    cursor: pointer;
+}
+.history-item {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+    border-right: 4px solid #667eea;
+}
+.history-text {
+    font-size: 14px;
+    color: #333;
+    margin-bottom: 5px;
+    line-height: 1.6;
+}
+.history-date {
+    font-size: 11px;
+    color: #999;
+    margin-bottom: 8px;
+}
+.history-actions {
+    display: flex;
+    gap: 8px;
+}
+.load-btn, .delete-btn {
+    flex: 1;
+    padding: 6px;
+    font-size: 12px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+.load-btn { background: #667eea; color: white; }
+.delete-btn { background: #e74c3c; color: white; }
