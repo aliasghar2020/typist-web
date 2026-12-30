@@ -7,17 +7,38 @@ const micButton = document.getElementById('micButton');
 const textArea = document.getElementById('transcribedText');
 const status = document.getElementById('status');
 
+// بررسی لود شدن کتابخانه
+function checkSherpaLoaded() {
+    if (typeof sherpa_onnx === 'undefined') {
+        status.textContent = '❌ خطا: کتابخانه Sherpa-ONNX لود نشد. لطفاً صفحه را رفرش کنید.';
+        status.style.color = 'red';
+        return false;
+    }
+    return true;
+}
+
 // لینک مستقیم فایل encoder از HuggingFace
 const ENCODER_URL = 'https://huggingface.co/ramin-mahmoodi/persian-zipformer-asr/resolve/main/encoder.int8.onnx';
 
 // بارگذاری مدل
 async function loadModel() {
     try {
-        status.textContent = '⏳ در حال بارگذاری مدل...';
+        // بررسی لود شدن کتابخانه
+        if (!checkSherpaLoaded()) {
+            return;
+        }
+        
+        status.textContent = '✅ کتابخانه لود شد. در حال دانلود مدل...';
+        status.style.color = 'blue';
         
         // دانلود encoder از HuggingFace
         status.textContent = '📥 دانلود encoder (114 مگابایت)... این کار فقط یک بار انجام می‌شود.';
         const encoderResponse = await fetch(ENCODER_URL);
+        
+        if (!encoderResponse.ok) {
+            throw new Error('دانلود encoder ناموفق بود');
+        }
+        
         const encoderBlob = await encoderResponse.blob();
         const encoderURL = URL.createObjectURL(encoderBlob);
         
@@ -29,7 +50,7 @@ async function loadModel() {
             },
             modelConfig: {
                 transducer: {
-                    encoder: encoderURL, // لینک موقت برای فایل دانلود شده
+                    encoder: encoderURL,
                     decoder: "decoder.int8.onnx",
                     joiner: "joiner.int8.onnx",
                 },
@@ -134,6 +155,9 @@ micButton.addEventListener('click', () => {
     }
 });
 
-// شروع
-micButton.disabled = true;
-loadModel();
+// شروع - صبر کردن تا لود شدن کتابخانه
+window.addEventListener('load', () => {
+    setTimeout(() => {
+        loadModel();
+    }, 1000); // 1 ثانیه صبر برای لود شدن کامل کتابخانه
+});
