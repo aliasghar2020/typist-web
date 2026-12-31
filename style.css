@@ -1,4 +1,5 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
+
 body {
     font-family: 'Segoe UI', Tahoma, sans-serif;
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -8,6 +9,7 @@ body {
     justify-content: center;
     padding: 20px;
 }
+
 .container {
     background: white;
     border-radius: 20px;
@@ -16,6 +18,7 @@ body {
     width: 100%;
     box-shadow: 0 20px 60px rgba(0,0,0,0.3);
 }
+
 h1 { text-align: center; color: #333; margin-bottom: 15px; }
 
 /* نوار وضعیت اینترنت */
@@ -41,11 +44,6 @@ h1 { text-align: center; color: #333; margin-bottom: 15px; }
     color: #856404;
     border: 1px solid #ffeaa7;
 }
-.status-bar.checking {
-    background: #e2e3e5;
-    color: #383d41;
-    border: 1px solid #d6d8db;
-}
 
 .text-area {
     background: #f5f5f5;
@@ -59,6 +57,7 @@ h1 { text-align: center; color: #333; margin-bottom: 15px; }
     color: #333;
     overflow-y: auto;
 }
+
 .mic-btn {
     width: 100%;
     padding: 15px;
@@ -75,16 +74,19 @@ h1 { text-align: center; color: #333; margin-bottom: 15px; }
     animation: pulse 1.5s infinite;
 }
 .mic-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
 @keyframes pulse {
     0%, 100% { transform: scale(1); }
     50% { transform: scale(1.03); }
 }
+
 .btn-row {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 8px;
     margin-top: 10px;
 }
+
 .small-btn {
     padding: 10px 5px;
     font-size: 13px;
@@ -96,6 +98,7 @@ h1 { text-align: center; color: #333; margin-bottom: 15px; }
     transition: all 0.2s;
 }
 .small-btn:active { background: #e0e0e0; transform: scale(0.95); }
+
 #status {
     text-align: center;
     margin-top: 15px;
@@ -115,10 +118,7 @@ h1 { text-align: center; color: #333; margin-bottom: 15px; }
     align-items: center;
     margin-bottom: 10px;
 }
-.history-header h2 {
-    font-size: 16px;
-    color: #333;
-}
+.history-header h2 { font-size: 16px; color: #333; }
 .clear-history-btn {
     background: #e74c3c;
     color: white;
@@ -135,21 +135,9 @@ h1 { text-align: center; color: #333; margin-bottom: 15px; }
     margin-bottom: 10px;
     border-right: 4px solid #667eea;
 }
-.history-text {
-    font-size: 14px;
-    color: #333;
-    margin-bottom: 5px;
-    line-height: 1.6;
-}
-.history-date {
-    font-size: 11px;
-    color: #999;
-    margin-bottom: 8px;
-}
-.history-actions {
-    display: flex;
-    gap: 8px;
-}
+.history-text { font-size: 14px; color: #333; margin-bottom: 5px; line-height: 1.6; }
+.history-date { font-size: 11px; color: #999; margin-bottom: 8px; }
+.history-actions { display: flex; gap: 8px; }
 .load-btn, .delete-btn {
     flex: 1;
     padding: 6px;
@@ -160,3 +148,39 @@ h1 { text-align: center; color: #333; margin-bottom: 15px; }
 }
 .load-btn { background: #667eea; color: white; }
 .delete-btn { background: #e74c3c; color: white; }
+
+/* بنر نصب PWA */
+#installBanner {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    animation: slideUp 0.5s ease;
+}
+.install-banner-content {
+    background: #667eea;
+    color: white;
+    padding: 12px 20px;
+    border-radius: 25px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-family: Tahoma;
+    font-size: 14px;
+}
+@keyframes slideUp {
+    from { transform: translateX(-50%) translateY(100px); opacity: 0; }
+    to { transform: translateX(-50%) translateY(0); opacity: 1; }
+}
+
+/* حالت PWA */
+@media (display-mode: standalone) {
+    body {
+        padding-top: env(safe-area-inset-top);
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+    #installBanner { display: none !important; }
+}
