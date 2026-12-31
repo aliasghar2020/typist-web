@@ -106,6 +106,77 @@ h1 { text-align: center; color: #333; margin-bottom: 15px; }
     font-size: 14px;
 }
 
+/* دکمه ترجمه */
+.translate-btn {
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    margin-top: 15px;
+    transition: all 0.3s;
+    font-weight: bold;
+}
+.translate-btn:active {
+    transform: scale(0.98);
+}
+.translate-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* بخش ترجمه */
+.translation-section {
+    margin-top: 20px;
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 10px;
+    border: 2px solid #667eea;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.section-header h3 {
+    font-size: 16px;
+    color: #333;
+    margin: 0;
+}
+
+.copy-btn {
+    padding: 6px 12px;
+    font-size: 12px;
+    background: #28a745;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.copy-btn:active {
+    transform: scale(0.95);
+}
+
+.translation-box {
+    background: white;
+    padding: 15px;
+    border-radius: 8px;
+    font-size: 16px;
+    line-height: 1.6;
+    color: #333;
+    min-height: 80px;
+    border: 1px solid #ddd;
+    direction: ltr;
+    text-align: left;
+}
+
 /* بخش تاریخچه */
 .history-section {
     margin-top: 25px;
