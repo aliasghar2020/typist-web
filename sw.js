@@ -1,4 +1,4 @@
-const CACHE_NAME = 'typist-v4-bilingual';
+const CACHE_NAME = 'typist-v6-tts-fixed';
 const ASSETS = [
   './',
   './index.html',
@@ -18,10 +18,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => 
       Promise.all(
-        keys.filter(k => k !== CACHE_NAME).map(k => {
-          console.log('🗑️ Deleting old cache:', k);
-          return caches.delete(k);
-        })
+        keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))
       )
     )
   );
@@ -29,7 +26,9 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  // درخواست‌های TTS و ترجمه را از کش رد نکن
   if (event.request.url.includes('mymemory.translated.net') || 
+      event.request.url.includes('translate.google.com') ||
       event.request.url.includes('speech.googleapis.com')) {
     event.respondWith(fetch(event.request));
     return;
