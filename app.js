@@ -18,10 +18,9 @@ let isRecording = false;
 let finalText = '';
 let isOnline = navigator.onLine;
 
-// بررسی وضعیت اینترنت
+// ===== وضعیت اینترنت =====
 function updateConnectionStatus() {
     isOnline = navigator.onLine;
-    
     if (isOnline) {
         connectionStatus.className = 'status-bar online';
         statusIcon.textContent = '🌐';
@@ -32,32 +31,19 @@ function updateConnectionStatus() {
         statusText.textContent = 'آفلاین - استفاده از مدل محلی';
     }
 }
-
-// گوش دادن به تغییرات اینترنت
-window.addEventListener('online', () => {
-    updateConnectionStatus();
-    status.textContent = '🌐 اینترنت وصل شد!';
-    status.style.color = 'green';
-});
-
-window.addEventListener('offline', () => {
-    updateConnectionStatus();
-    status.textContent = '📴 اینترنت قطع شد. حالت آفلاین فعال است.';
-    status.style.color = 'orange';
-});
-
-// بررسی اولیه
+window.addEventListener('online', updateConnectionStatus);
+window.addEventListener('offline', updateConnectionStatus);
 updateConnectionStatus();
 
-// بارگذاری تاریخچه
-loadHistory();
-
-if (!SpeechRecognition) {
-    status.textContent = '❌ مرورگر شما پشتیبانی نمی‌کند. از Chrome استفاده کنید.';
-    status.style.color = 'red';
-    micButton.disabled = true;
-} else {
+// ===== Speech Recognition =====
+if (SpeechRecognition) {
     setupRecognition();
+    status.textContent = '✅ آماده! دکمه میکروفون را بزنید.';
+    status.style.color = 'green';
+} else {
+    status.textContent = '⚠️ مرورگر شما پشتیبانی نمی‌کند. از Chrome استفاده کنید.';
+    status.style.color = 'orange';
+    micButton.disabled = true;
 }
 
 function setupRecognition() {
@@ -65,7 +51,6 @@ function setupRecognition() {
     recognition.lang = 'fa-IR';
     recognition.continuous = true;
     recognition.interimResults = true;
-    recognition.maxAlternatives = 1;
 
     recognition.onresult = (event) => {
         let interim = '';
@@ -84,14 +69,8 @@ function setupRecognition() {
         if (event.error === 'not-allowed') {
             status.textContent = '❌ دسترسی به میکروفون رد شد.';
             stopRecording();
-        } else if (event.error === 'no-speech') {
-            status.textContent = 'صدایی شنیده نشد.';
         } else if (event.error === 'network') {
-            if (isOnline) {
-                status.textContent = '⚠️ خطای شبکه. بررسی اتصال اینترنت.';
-            } else {
-                status.textContent = '📴 آفلاین: بسته زبان فارسی را در Chrome دانلود کنید.';
-            }
+            status.textContent = isOnline ? '⚠️ خطای شبکه.' : '📴 آفلاین: بسته فارسی Chrome را دانلود کنید.';
         }
     };
 
@@ -100,21 +79,13 @@ function setupRecognition() {
             try { recognition.start(); } catch (e) {}
         }
     };
-
-    micButton.disabled = false;
-    status.textContent = '✅ آماده!';
-    status.style.color = 'green';
 }
 
-// دکمه میکروفون
+// ===== دکمه میکروفون =====
 micButton.addEventListener('click', () => {
+    if (!recognition) return;
     if (isRecording) {
-        isRecording = false;
-        try { recognition.stop(); } catch (e) {}
-        micButton.textContent = '🎤 شروع ضبط';
-        micButton.classList.remove('recording');
-        status.textContent = '✅ ضبط متوقف شد.';
-        status.style.color = 'green';
+        stopRecording();
     } else {
         finalText = '';
         textArea.textContent = '';
@@ -123,12 +94,7 @@ micButton.addEventListener('click', () => {
             isRecording = true;
             micButton.textContent = '⏹️ توقف';
             micButton.classList.add('recording');
-            
-            if (isOnline) {
-                status.textContent = '🌐 آنلاین: در حال گوش دادن...';
-            } else {
-                status.textContent = '📴 آفلاین: در حال گوش دادن...';
-            }
+            status.textContent = isOnline ? '🌐 در حال گوش دادن...' : '📴 در حال گوش دادن (آفلاین)...';
             status.style.color = '#666';
         } catch (e) {
             status.textContent = '❌ خطا: ' + e.message;
@@ -136,117 +102,102 @@ micButton.addEventListener('click', () => {
     }
 });
 
-// دکمه کپی
-if (copyBtn) {
-    copyBtn.addEventListener('click', () => {
-        const text = textArea.textContent;
-        if (!text || text.includes('اینجا ظاهر می‌شود')) {
-            status.textContent = '⚠️ متنی برای کپی نیست.';
-            return;
-        }
+function stopRecording() {
+    isRecording = false;
+    try { recognition.stop(); } catch (e) {}
+    micButton.textContent = '🎤 شروع ضبط';
+    micButton.classList.remove('recording');
+    status.textContent = '✅ ضبط متوقف شد.';
+    status.style.color = 'green';
+}
+
+// ===== دکمه کپی =====
+copyBtn.addEventListener('click', () => {
+    const text = textArea.textContent;
+    if (!text || text.includes('اینجا ظاهر می‌شود')) {
+        status.textContent = '⚠️ متنی برای کپی نیست.';
+        return;
+    }
+    if (navigator.clipboard) {
         navigator.clipboard.writeText(text).then(() => {
             status.textContent = '📋 کپی شد!';
             status.style.color = 'green';
-        }).catch(() => {
-            status.textContent = '❌ خطا در کپی.';
-        });
-    });
-}
+        }).catch(() => fallbackCopy(text));
+    } else {
+        fallbackCopy(text);
+    }
+});
 
-// دکمه اشتراک
-if (shareBtn) {
-    shareBtn.addEventListener('click', async () => {
-        const text = textArea.textContent;
-        if (!text || text.includes('اینجا ظاهر می‌شود')) {
-            status.textContent = '⚠️ متنی برای اشتراک نیست.';
-            return;
-        }
-        
+// ===== دکمه اشتراک =====
+shareBtn.addEventListener('click', async () => {
+    const text = textArea.textContent;
+    if (!text || text.includes('اینجا ظاهر می‌شود')) {
+        status.textContent = '⚠️ متنی برای اشتراک نیست.';
+        return;
+    }
+    if (navigator.share) {
         try {
-            if (navigator.share) {
-                await navigator.share({
-                    title: 'تایپیست',
-                    text: text
-                });
-                status.textContent = '📤 به اشتراک گذاشته شد!';
-                status.style.color = 'green';
-            } else {
-                await navigator.clipboard.writeText(text);
-                status.textContent = '📋 اشتراک پشتیبانی نمی‌شود، متن کپی شد.';
-                status.style.color = 'orange';
-            }
+            await navigator.share({ title: 'تایپیست', text: text });
+            status.textContent = '📤 به اشتراک گذاشته شد!';
+            status.style.color = 'green';
         } catch (err) {
             if (err.name !== 'AbortError') {
                 status.textContent = '❌ خطا: ' + err.message;
             }
         }
-    });
-}
-
-// دکمه ذخیره
-if (saveBtn) {
-    saveBtn.addEventListener('click', () => {
-        const text = textArea.textContent;
-        if (!text || text.includes('اینجا ظاهر می‌شود')) {
-            status.textContent = '⚠️ متنی برای ذخیره نیست.';
-            return;
-        }
-        
-        try {
-            const history = JSON.parse(localStorage.getItem('typistHistory') || '[]');
-            const now = new Date();
-            const dateStr = now.toLocaleDateString('fa-IR') + ' ' + 
-                           now.toLocaleTimeString('fa-IR', {hour: '2-digit', minute: '2-digit'});
-            
-            history.unshift({
-                text: text,
-                date: dateStr,
-                id: Date.now()
-            });
-            
-            if (history.length > 50) history.pop();
-            
-            localStorage.setItem('typistHistory', JSON.stringify(history));
-            loadHistory();
-            status.textContent = '💾 ذخیره شد!';
-            status.style.color = 'green';
-        } catch (e) {
-            status.textContent = '❌ خطا در ذخیره: ' + e.message;
-        }
-    });
-}
-
-// دکمه پاک کردن
-if (clearBtn) {
-    clearBtn.addEventListener('click', () => {
-        textArea.textContent = 'متن اینجا ظاهر می‌شود...';
-        finalText = '';
-        status.textContent = '✅ پاک شد.';
+    } else {
+        const url = 'https://wa.me/?text=' + encodeURIComponent(text);
+        window.open(url, '_blank');
+        status.textContent = '📤 واتساپ باز شد!';
         status.style.color = 'green';
-    });
-}
+    }
+});
 
-// دکمه حذف تاریخچه
-if (clearHistoryBtn) {
-    clearHistoryBtn.addEventListener('click', () => {
-        if (window.confirm('همه تاریخچه حذف شود؟')) {
-            localStorage.removeItem('typistHistory');
-            loadHistory();
-            status.textContent = '🗑️ تاریخچه پاک شد.';
-        }
-    });
-}
+// ===== دکمه ذخیره =====
+saveBtn.addEventListener('click', () => {
+    const text = textArea.textContent;
+    if (!text || text.includes('اینجا ظاهر می‌شود')) {
+        status.textContent = '⚠️ متنی برای ذخیره نیست.';
+        return;
+    }
+    try {
+        const history = JSON.parse(localStorage.getItem('typistHistory') || '[]');
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('fa-IR') + ' ' + 
+                       now.toLocaleTimeString('fa-IR', {hour: '2-digit', minute: '2-digit'});
+        history.unshift({ text: text, date: dateStr, id: Date.now() });
+        if (history.length > 50) history.pop();
+        localStorage.setItem('typistHistory', JSON.stringify(history));
+        loadHistory();
+        status.textContent = '💾 ذخیره شد!';
+        status.style.color = 'green';
+    } catch (e) {
+        status.textContent = '❌ خطا در ذخیره.';
+    }
+});
 
-// بارگذاری تاریخچه
+// ===== دکمه پاک کردن =====
+clearBtn.addEventListener('click', () => {
+    textArea.textContent = 'متن اینجا ظاهر می‌شود...';
+    finalText = '';
+    status.textContent = '✅ پاک شد.';
+    status.style.color = 'green';
+});
+
+// ===== دکمه حذف تاریخچه =====
+clearHistoryBtn.addEventListener('click', () => {
+    if (window.confirm('همه تاریخچه حذف شود؟')) {
+        localStorage.removeItem('typistHistory');
+        loadHistory();
+        status.textContent = '🗑️ تاریخچه پاک شد.';
+    }
+});
+
+// ===== بارگذاری تاریخچه =====
 function loadHistory() {
     if (!historySection || !historyList) return;
-    
     let history = [];
-    try {
-        history = JSON.parse(localStorage.getItem('typistHistory') || '[]');
-    } catch (e) {
-        history = [];
-    }
+    try { history = JSON.parse(localStorage.getItem('typistHistory') || '[]'); } catch (e) { history = []; }
     
     if (history.length === 0) {
         historySection.style.display = 'none';
@@ -292,3 +243,21 @@ function loadHistory() {
         });
     });
 }
+
+// ===== تابع کمکی کپی =====
+function fallbackCopy(text) {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    document.body.appendChild(textarea);
+    textarea.select();
+    try {
+        document.execCommand('copy');
+        status.textContent = '📋 کپی شد!';
+        status.style.color = 'green';
+    } catch (e) {
+        status.textContent = '❌ کپی ناموفق بود.';
+    }
+    document.body.removeChild(textarea);
+}
+
+loadHistory();
