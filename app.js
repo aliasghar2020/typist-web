@@ -9,6 +9,7 @@ const translateBtn = document.getElementById('translateBtn');
 const translationSection = document.getElementById('translationSection');
 const translatedText = document.getElementById('translatedText');
 const copyTranslationBtn = document.getElementById('copyTranslationBtn');
+const speakBtn = document.getElementById('speakBtn');
 const textArea = document.getElementById('transcribedText');
 const status = document.getElementById('status');
 const historySection = document.getElementById('historySection');
@@ -29,6 +30,10 @@ let recognition = null;
 let isRecording = false;
 let finalText = '';
 let isOnline = navigator.onLine;
+
+// متغیرهای TTS
+const synth = window.speechSynthesis;
+let isSpeaking = false;
 
 // حالت فعلی: 'fa-to-en' یا 'en-to-fa'
 let currentMode = localStorage.getItem('typistMode') || 'fa-to-en';
@@ -75,9 +80,13 @@ const ui = {
         networkError: '⚠️ خطای شبکه.',
         offlineTip: '📴 آفلاین: بسته فارسی را دانلود کنید.',
         copyFailed: '❌ کپی ناموفق بود.',
-        historyEmpty: '',
         loaded: '📥 بارگذاری شد!',
-        deleted: '🗑️ حذف شد.'
+        deleted: '🗑️ حذف شد.',
+        speakBtn: '🔊 خواندن متن',
+        speaking: '🔊 در حال خواندن...',
+        stopSpeak: '⏹️ توقف',
+        noTextSpeak: '⚠️ متنی برای خواندن نیست.',
+        ttsError: '❌ خطا در خواندن متن.'
     },
     'en-to-fa': {
         title: 'Typist',
@@ -119,9 +128,13 @@ const ui = {
         networkError: '⚠️ Network error.',
         offlineTip: '📴 Offline: Download language pack.',
         copyFailed: '❌ Copy failed.',
-        historyEmpty: '',
         loaded: '📥 Loaded!',
-        deleted: '🗑️ Deleted.'
+        deleted: '🗑️ Deleted.',
+        speakBtn: '🔊 Read Text',
+        speaking: '🔊 Speaking...',
+        stopSpeak: '⏹️ Stop',
+        noTextSpeak: '⚠️ No text to read.',
+        ttsError: '❌ TTS error.'
     }
 };
 
@@ -147,6 +160,7 @@ function updateUI() {
     transTitle.textContent = t('transTitle');
     copyTranslationBtn.textContent = t('copyTrans');
     bannerText.textContent = t('bannerText');
+    speakBtn.textContent = t('speakBtn');
     
     // جهت متن
     if (currentMode === 'en-to-fa') {
@@ -163,7 +177,7 @@ function updateUI() {
     
     updateConnectionStatus();
     
-    if (!isRecording) {
+    if (!isRecording && !isSpeaking) {
         status.textContent = t('ready');
         status.style.color = 'green';
     }
@@ -243,6 +257,13 @@ langToggleBtn.addEventListener('click', () => {
     // ریست کردن ضبط اگر فعال باشد
     if (isRecording) {
         stopRecording();
+    }
+    
+    // توقف خواندن اگر فعال باشد
+    if (isSpeaking) {
+        synth.cancel();
+        isSpeaking = false;
+        speakBtn.classList.remove('playing');
     }
     
     // پاک کردن متن و ترجمه
@@ -456,6 +477,74 @@ copyTranslationBtn.addEventListener('click', () => {
     }
 });
 
+// ===== دکمه خواندن متن (TTS) =====
+if (speakBtn) {
+    speakBtn.addEventListener('click', () => {
+        // اگر در حال خواندن است، متوقف کن
+        if (isSpeaking) {
+            synth.cancel();
+            isSpeaking = false;
+            speakBtn.textContent = t('speakBtn');
+            speakBtn.classList.remove('playing');
+            if (!isRecording) {
+                status.textContent = t('ready');
+                status.style.color = 'green';
+            }
+            return;
+        }
+
+        const text = textArea.textContent;
+        if (!text || text.includes(t('placeholder'))) {
+            status.textContent = t('noTextSpeak');
+            return;
+        }
+
+        // تشخیص خودکار زبان متن
+        let lang = currentMode === 'fa-to-en' ? 'fa-IR' : 'en-US';
+        
+        // اگر متن انگلیسی در حالت فارسی بود (یا برعکس)، زبان را اصلاح کن
+        const hasPersianChars = /[\u0600-\u06FF]/.test(text);
+        const hasLatinChars = /[a-zA-Z]/.test(text);
+        
+        if (hasPersianChars && !hasLatinChars) lang = 'fa-IR';
+        else if (hasLatinChars && !hasPersianChars) lang = 'en-US';
+        // اگر ترکیبی بود، از زبان پیش‌فرض مود استفاده کن
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = lang;
+        utterance.rate = 0.9; // کمی آهسته‌تر برای وضوح بیشتر
+        utterance.pitch = 1;
+
+        utterance.onstart = () => {
+            isSpeaking = true;
+            speakBtn.textContent = t('stopSpeak');
+            speakBtn.classList.add('playing');
+            status.textContent = t('speaking');
+            status.style.color = '#667eea';
+        };
+
+        utterance.onend = () => {
+            isSpeaking = false;
+            speakBtn.textContent = t('speakBtn');
+            speakBtn.classList.remove('playing');
+            if (!isRecording) {
+                status.textContent = t('ready');
+                status.style.color = 'green';
+            }
+        };
+
+        utterance.onerror = () => {
+            isSpeaking = false;
+            speakBtn.textContent = t('speakBtn');
+            speakBtn.classList.remove('playing');
+            status.textContent = t('ttsError');
+            status.style.color = 'red';
+        };
+
+        synth.speak(utterance);
+    });
+}
+
 // ===== بارگذاری تاریخچه =====
 function loadHistory() {
     if (!historySection || !historyList) return;
@@ -507,27 +596,4 @@ function loadHistory() {
     document.querySelectorAll('.delete-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
             const id = parseInt(e.target.dataset.id);
-            const newHistory = history.filter(h => h.id !== id);
-            localStorage.setItem('typistHistory', JSON.stringify(newHistory));
-            loadHistory();
-        });
-    });
-}
-
-// ===== تابع کمکی کپی =====
-function fallbackCopy(text) {
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    document.body.appendChild(textarea);
-    textarea.select();
-    try {
-        document.execCommand('copy');
-        status.textContent = t('copied');
-        status.style.color = 'green';
-    } catch (e) {
-        status.textContent = t('copyFailed');
-    }
-    document.body.removeChild(textarea);
-}
-
-loadHistory();
+            const newHistory
