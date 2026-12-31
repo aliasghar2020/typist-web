@@ -1,4 +1,4 @@
-const CACHE_NAME = 'typist-v2';
+const CACHE_NAME = 'typist-v4-bilingual';
 const ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,6 @@ const ASSETS = [
   './manifest.json'
 ];
 
-// نصب و کش کردن
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
@@ -15,23 +14,32 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
-// فعال‌سازی و پاک کردن کش قدیمی
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => 
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+      Promise.all(
+        keys.filter(k => k !== CACHE_NAME).map(k => {
+          console.log('🗑️ Deleting old cache:', k);
+          return caches.delete(k);
+        })
+      )
     )
   );
   self.clients.claim();
 });
 
-// پاسخ از کش یا شبکه
 self.addEventListener('fetch', (event) => {
+  if (event.request.url.includes('mymemory.translated.net') || 
+      event.request.url.includes('speech.googleapis.com')) {
+    event.respondWith(fetch(event.request));
+    return;
+  }
+  
   event.respondWith(
     caches.match(event.request).then((response) => {
       if (response) return response;
       return fetch(event.request).then((res) => {
-        if (res && res.status === 200) {
+        if (res && res.status === 200 && event.request.url.startsWith(self.location.origin)) {
           const clone = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
