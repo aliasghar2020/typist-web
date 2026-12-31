@@ -4,6 +4,10 @@ const shareBtn = document.getElementById('shareBtn');
 const saveBtn = document.getElementById('saveBtn');
 const clearBtn = document.getElementById('clearBtn');
 const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+const translateBtn = document.getElementById('translateBtn');
+const translationSection = document.getElementById('translationSection');
+const translatedText = document.getElementById('translatedText');
+const copyTranslationBtn = document.getElementById('copyTranslationBtn');
 const textArea = document.getElementById('transcribedText');
 const status = document.getElementById('status');
 const historySection = document.getElementById('historySection');
@@ -192,6 +196,68 @@ clearHistoryBtn.addEventListener('click', () => {
         status.textContent = '🗑️ تاریخچه پاک شد.';
     }
 });
+
+// ===== دکمه ترجمه =====
+if (translateBtn) {
+    translateBtn.addEventListener('click', async () => {
+        const text = textArea.textContent;
+        if (!text || text.includes('اینجا ظاهر می‌شود')) {
+            status.textContent = '⚠️ متنی برای ترجمه نیست.';
+            status.style.color = 'orange';
+            return;
+        }
+        
+        // غیرفعال کردن دکمه و نمایش وضعیت
+        translateBtn.disabled = true;
+        translateBtn.textContent = '⏳ در حال ترجمه...';
+        status.textContent = '🌐 در حال ترجمه...';
+        status.style.color = 'blue';
+        
+        try {
+            // فراخوانی API ترجمه (MyMemory - رایگان)
+            const response = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=fa|en`);
+            const data = await response.json();
+            
+            if (data.responseStatus === 200) {
+                const translated = data.responseData.translatedText;
+                translatedText.textContent = translated;
+                translationSection.style.display = 'block';
+                status.textContent = '✅ ترجمه انجام شد!';
+                status.style.color = 'green';
+            } else {
+                throw new Error('ترجمه ناموفق بود');
+            }
+        } catch (error) {
+            status.textContent = '❌ خطا در ترجمه: ' + error.message;
+            status.style.color = 'red';
+        } finally {
+            translateBtn.disabled = false;
+            translateBtn.textContent = '🌐 ترجمه به انگلیسی';
+        }
+    });
+}
+
+// ===== دکمه کپی ترجمه =====
+if (copyTranslationBtn) {
+    copyTranslationBtn.addEventListener('click', () => {
+        const text = translatedText.textContent;
+        if (!text) {
+            status.textContent = '⚠️ متنی برای کپی نیست.';
+            return;
+        }
+        
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(text).then(() => {
+                status.textContent = '📋 ترجمه کپی شد! حالا می‌توانید در برنامه دیگر Paste کنید.';
+                status.style.color = 'green';
+            }).catch(() => {
+                fallbackCopy(text);
+            });
+        } else {
+            fallbackCopy(text);
+        }
+    });
+}
 
 // ===== بارگذاری تاریخچه =====
 function loadHistory() {
