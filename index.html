@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>تایپیست - تایپ صوتی فارسی</title>
+    <title>تایپیست - تایپ صوتی دوزبانه</title>
     <link rel="stylesheet" href="style.css">
     
     <!-- PWA Meta Tags -->
@@ -17,12 +17,18 @@
 </head>
 <body>
     <div class="container">
-        <h1>تایپیست</h1>
+        <h1 id="appTitle">تایپیست</h1>
         
-        <!-- نوار وضعیت اینترنت -->
+        <!-- دکمه تغییر زبان -->
+        <button id="langToggleBtn" class="lang-toggle-btn">
+            <span id="langIcon">🇮🇷→🇬🇧</span>
+            <span id="langText">تغییر به انگلیسی</span>
+        </button>
+        
+        <!-- نوار وضعیت -->
         <div class="status-bar online" id="connectionStatus">
             <span id="statusIcon">🌐</span>
-            <span id="statusText">آنلاین - استفاده از سرور (دقت بالا)</span>
+            <span id="statusText">آنلاین - فارسی → انگلیسی</span>
         </div>
         
         <div class="text-area" id="transcribedText">
@@ -46,7 +52,7 @@
         <!-- بخش ترجمه -->
         <div class="translation-section" id="translationSection" style="display:none;">
             <div class="section-header">
-                <h3>🌐 ترجمه انگلیسی</h3>
+                <h3 id="transTitle">🌐 ترجمه انگلیسی</h3>
                 <button id="copyTranslationBtn" class="copy-btn">📋 کپی ترجمه</button>
             </div>
             <div class="translation-box" id="translatedText"></div>
@@ -68,7 +74,7 @@
     <div id="installBanner" style="display:none;">
         <div class="install-banner-content">
             <span>📲</span>
-            <span>نصب تایپیست روی گوشی</span>
+            <span id="bannerText">نصب تایپیست روی گوشی</span>
             <span id="closeBanner" style="cursor:pointer;margin-right:10px;">✕</span>
         </div>
     </div>
@@ -80,12 +86,11 @@
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('./sw.js')
-                    .then(reg => console.log('✅ SW ثبت شد:', reg.scope))
-                    .catch(err => console.log('❌ SW خطا:', err));
+                    .then(reg => console.log('✅ SW registered:', reg.scope))
+                    .catch(err => console.log('❌ SW error:', err));
             });
         }
         
-        // مدیریت بنر نصب
         let deferredPrompt;
         const installBanner = document.getElementById('installBanner');
         const closeBanner = document.getElementById('closeBanner');
@@ -104,9 +109,7 @@
             if (deferredPrompt) {
                 deferredPrompt.prompt();
                 const { outcome } = await deferredPrompt.userChoice;
-                if (outcome === 'accepted') {
-                    installBanner.style.display = 'none';
-                }
+                if (outcome === 'accepted') installBanner.style.display = 'none';
                 deferredPrompt = null;
             }
         });
