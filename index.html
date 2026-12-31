@@ -3,17 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>تایپیست - تایپ صوتی هوشمند</title>
+    <title>تایپیست - تایپ صوتی فارسی</title>
     <link rel="stylesheet" href="style.css">
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="تایپیست">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%23667eea'/><text x='96' y='130' font-size='120' text-anchor='middle' fill='white'>🎤</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%23667eea'/><text x='96' y='130' font-size='120' text-anchor='middle' fill='white'>🎤</text></svg>">
 </head>
 <body>
     <div class="container">
         <h1>تایپیست</h1>
         
-        <!-- نمایش وضعیت اینترنت -->
-        <div class="status-bar" id="connectionStatus">
+        <!-- نوار وضعیت اینترنت -->
+        <div class="status-bar online" id="connectionStatus">
             <span id="statusIcon">🌐</span>
-            <span id="statusText">بررسی اتصال...</span>
+            <span id="statusText">آنلاین - استفاده از سرور (دقت بالا)</span>
         </div>
         
         <div class="text-area" id="transcribedText">
@@ -42,6 +51,57 @@
             <div id="historyList"></div>
         </div>
     </div>
+    
+    <!-- بنر نصب PWA -->
+    <div id="installBanner" style="display:none;">
+        <div class="install-banner-content">
+            <span>📲</span>
+            <span>نصب تایپیست روی گوشی</span>
+            <span id="closeBanner" style="cursor:pointer;margin-right:10px;">✕</span>
+        </div>
+    </div>
+    
     <script src="app.js"></script>
+    
+    <!-- ثبت Service Worker -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('✅ SW ثبت شد:', reg.scope))
+                    .catch(err => console.log('❌ SW خطا:', err));
+            });
+        }
+        
+        // مدیریت بنر نصب
+        let deferredPrompt;
+        const installBanner = document.getElementById('installBanner');
+        const closeBanner = document.getElementById('closeBanner');
+        
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installBanner.style.display = 'block';
+        });
+        
+        installBanner.addEventListener('click', async (e) => {
+            if (e.target.id === 'closeBanner') {
+                installBanner.style.display = 'none';
+                return;
+            }
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    installBanner.style.display = 'none';
+                }
+                deferredPrompt = null;
+            }
+        });
+        
+        closeBanner.addEventListener('click', () => {
+            installBanner.style.display = 'none';
+        });
+    </script>
 </body>
 </html>
