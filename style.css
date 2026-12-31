@@ -16,7 +16,37 @@ body {
     width: 100%;
     box-shadow: 0 20px 60px rgba(0,0,0,0.3);
 }
-h1 { text-align: center; color: #333; margin-bottom: 20px; }
+h1 { text-align: center; color: #333; margin-bottom: 15px; }
+
+/* نوار وضعیت اینترنت */
+.status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px;
+    border-radius: 10px;
+    margin-bottom: 15px;
+    font-size: 14px;
+    font-weight: bold;
+    transition: all 0.3s;
+}
+.status-bar.online {
+    background: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+.status-bar.offline {
+    background: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeaa7;
+}
+.status-bar.checking {
+    background: #e2e3e5;
+    color: #383d41;
+    border: 1px solid #d6d8db;
+}
+
 .text-area {
     background: #f5f5f5;
     border-radius: 10px;
