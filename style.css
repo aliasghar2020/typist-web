@@ -187,6 +187,28 @@ h1 { text-align: center; color: #333; margin-bottom: 15px; transition: all 0.3s;
     text-align: left;
 }
 
+/* دکمه خواندن متن */
+.speak-btn {
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+    background: #fff;
+    color: #667eea;
+    border: 2px solid #667eea;
+    border-radius: 10px;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: all 0.3s;
+    font-weight: bold;
+}
+.speak-btn:hover { background: #f0f4ff; }
+.speak-btn:active { transform: scale(0.98); }
+.speak-btn.playing {
+    background: #667eea;
+    color: white;
+    animation: pulse 1.5s infinite;
+}
+
 /* بخش تاریخچه */
 .history-section {
     margin-top: 25px;
