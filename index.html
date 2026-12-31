@@ -3,12 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>تایپیست - تایپ صوتی فارسی</title>
+    <title>تایپیست - تایپ صوتی هوشمند</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div class="container">
         <h1>تایپیست</h1>
+        
+        <!-- نمایش وضعیت اینترنت -->
+        <div class="status-bar" id="connectionStatus">
+            <span id="statusIcon">🌐</span>
+            <span id="statusText">بررسی اتصال...</span>
+        </div>
         
         <div class="text-area" id="transcribedText">
             متن اینجا ظاهر می‌شود...
