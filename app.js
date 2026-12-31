@@ -35,10 +35,10 @@ let isOnline = navigator.onLine;
 const synth = window.speechSynthesis;
 let isSpeaking = false;
 
-// حالت فعلی: 'fa-to-en' یا 'en-to-fa'
+// حالت فعلی
 let currentMode = localStorage.getItem('typistMode') || 'fa-to-en';
 
-// ===== دیکشنری رابط کاربری =====
+// ===== دیکشنری UI =====
 const ui = {
     'fa-to-en': {
         title: 'تایپیست',
@@ -144,10 +144,8 @@ function t(key) {
 }
 
 function updateUI() {
-    // ذخیره حالت
     localStorage.setItem('typistMode', currentMode);
     
-    // به‌روزرسانی تمام عناصر UI
     appTitle.textContent = t('title');
     langIcon.textContent = t('langIcon');
     langText.textContent = t('langText');
@@ -162,7 +160,6 @@ function updateUI() {
     bannerText.textContent = t('bannerText');
     speakBtn.textContent = t('speakBtn');
     
-    // جهت متن
     if (currentMode === 'en-to-fa') {
         document.documentElement.dir = 'ltr';
         document.documentElement.lang = 'en';
@@ -254,31 +251,24 @@ function setRecognitionLang() {
 langToggleBtn.addEventListener('click', () => {
     currentMode = currentMode === 'fa-to-en' ? 'en-to-fa' : 'fa-to-en';
     
-    // ریست کردن ضبط اگر فعال باشد
     if (isRecording) {
         stopRecording();
     }
     
-    // توقف خواندن اگر فعال باشد
     if (isSpeaking) {
         synth.cancel();
         isSpeaking = false;
         speakBtn.classList.remove('playing');
     }
     
-    // پاک کردن متن و ترجمه
     textArea.textContent = t('placeholder');
     finalText = '';
     translationSection.style.display = 'none';
     translatedText.textContent = '';
     
-    // به‌روزرسانی زبان تشخیص گفتار
     setRecognitionLang();
-    
-    // به‌روزرسانی UI
     updateUI();
     
-    // انیمیشن کوچک
     langToggleBtn.style.transform = 'scale(0.95)';
     setTimeout(() => { langToggleBtn.style.transform = 'scale(1)'; }, 150);
 });
@@ -323,277 +313,3 @@ copyBtn.addEventListener('click', () => {
         return;
     }
     if (navigator.clipboard) {
-        navigator.clipboard.writeText(text).then(() => {
-            status.textContent = t('copied');
-            status.style.color = 'green';
-        }).catch(() => fallbackCopy(text));
-    } else {
-        fallbackCopy(text);
-    }
-});
-
-// ===== دکمه اشتراک =====
-shareBtn.addEventListener('click', async () => {
-    const text = textArea.textContent;
-    if (!text || text.includes(t('placeholder'))) {
-        status.textContent = t('noTextShare');
-        return;
-    }
-    if (navigator.share) {
-        try {
-            await navigator.share({ title: t('title'), text: text });
-            status.textContent = t('shared');
-            status.style.color = 'green';
-        } catch (err) {
-            if (err.name !== 'AbortError') {
-                status.textContent = '❌ Error: ' + err.message;
-            }
-        }
-    } else {
-        const url = 'https://wa.me/?text=' + encodeURIComponent(text);
-        window.open(url, '_blank');
-        status.textContent = t('whatsappOpened');
-        status.style.color = 'green';
-    }
-});
-
-// ===== دکمه ذخیره =====
-saveBtn.addEventListener('click', () => {
-    const text = textArea.textContent;
-    if (!text || text.includes(t('placeholder'))) {
-        status.textContent = t('noTextSave');
-        return;
-    }
-    try {
-        const history = JSON.parse(localStorage.getItem('typistHistory') || '[]');
-        const now = new Date();
-        const dateStr = now.toLocaleDateString(currentMode === 'fa-to-en' ? 'fa-IR' : 'en-US') + ' ' + 
-                       now.toLocaleTimeString(currentMode === 'fa-to-en' ? 'fa-IR' : 'en-US', {hour: '2-digit', minute: '2-digit'});
-        
-        const modeLabel = currentMode === 'fa-to-en' ? '[FA→EN]' : '[EN→FA]';
-        
-        history.unshift({ 
-            text: text, 
-            date: dateStr, 
-            id: Date.now(),
-            mode: currentMode 
-        });
-        if (history.length > 50) history.pop();
-        localStorage.setItem('typistHistory', JSON.stringify(history));
-        loadHistory();
-        status.textContent = t('saved');
-        status.style.color = 'green';
-    } catch (e) {
-        status.textContent = '❌ Save error.';
-    }
-});
-
-// ===== دکمه پاک کردن =====
-clearBtn.addEventListener('click', () => {
-    textArea.textContent = t('placeholder');
-    finalText = '';
-    translationSection.style.display = 'none';
-    translatedText.textContent = '';
-    status.textContent = t('cleared');
-    status.style.color = 'green';
-});
-
-// ===== دکمه حذف تاریخچه =====
-clearHistoryBtn.addEventListener('click', () => {
-    if (window.confirm(currentMode === 'fa-to-en' ? 'همه تاریخچه حذف شود؟' : 'Clear all history?')) {
-        localStorage.removeItem('typistHistory');
-        loadHistory();
-        status.textContent = t('historyCleared');
-    }
-});
-
-// ===== دکمه ترجمه =====
-translateBtn.addEventListener('click', async () => {
-    const text = textArea.textContent;
-    if (!text || text.includes(t('placeholder'))) {
-        status.textContent = t('noTextTranslate');
-        status.style.color = 'orange';
-        return;
-    }
-    
-    if (!isOnline) {
-        status.textContent = t('needsInternet');
-        status.style.color = 'orange';
-        return;
-    }
-    
-    translateBtn.disabled = true;
-    translateBtn.textContent = t('translating');
-    status.textContent = t('translating');
-    status.style.color = 'blue';
-    
-    try {
-        const langPair = currentMode === 'fa-to-en' ? 'fa|en' : 'en|fa';
-        const response = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${langPair}`);
-        const data = await response.json();
-        
-        if (data.responseStatus === 200) {
-            const translated = data.responseData.translatedText;
-            translatedText.textContent = translated;
-            
-            // تنظیم جهت متن ترجمه
-            if (currentMode === 'fa-to-en') {
-                translatedText.style.direction = 'ltr';
-                translatedText.style.textAlign = 'left';
-            } else {
-                translatedText.style.direction = 'rtl';
-                translatedText.style.textAlign = 'right';
-            }
-            
-            translationSection.style.display = 'block';
-            status.textContent = t('transDone');
-            status.style.color = 'green';
-        } else {
-            throw new Error('Translation failed');
-        }
-    } catch (error) {
-        status.textContent = t('transError') + error.message;
-        status.style.color = 'red';
-    } finally {
-        translateBtn.disabled = false;
-        translateBtn.textContent = t('translateBtn');
-    }
-});
-
-// ===== دکمه کپی ترجمه =====
-copyTranslationBtn.addEventListener('click', () => {
-    const text = translatedText.textContent;
-    if (!text) {
-        status.textContent = t('noTextCopy');
-        return;
-    }
-    if (navigator.clipboard) {
-        navigator.clipboard.writeText(text).then(() => {
-            status.textContent = t('copied');
-            status.style.color = 'green';
-        }).catch(() => fallbackCopy(text));
-    } else {
-        fallbackCopy(text);
-    }
-});
-
-// ===== دکمه خواندن متن (TTS) =====
-if (speakBtn) {
-    speakBtn.addEventListener('click', () => {
-        // اگر در حال خواندن است، متوقف کن
-        if (isSpeaking) {
-            synth.cancel();
-            isSpeaking = false;
-            speakBtn.textContent = t('speakBtn');
-            speakBtn.classList.remove('playing');
-            if (!isRecording) {
-                status.textContent = t('ready');
-                status.style.color = 'green';
-            }
-            return;
-        }
-
-        const text = textArea.textContent;
-        if (!text || text.includes(t('placeholder'))) {
-            status.textContent = t('noTextSpeak');
-            return;
-        }
-
-        // تشخیص خودکار زبان متن
-        let lang = currentMode === 'fa-to-en' ? 'fa-IR' : 'en-US';
-        
-        // اگر متن انگلیسی در حالت فارسی بود (یا برعکس)، زبان را اصلاح کن
-        const hasPersianChars = /[\u0600-\u06FF]/.test(text);
-        const hasLatinChars = /[a-zA-Z]/.test(text);
-        
-        if (hasPersianChars && !hasLatinChars) lang = 'fa-IR';
-        else if (hasLatinChars && !hasPersianChars) lang = 'en-US';
-        // اگر ترکیبی بود، از زبان پیش‌فرض مود استفاده کن
-
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = lang;
-        utterance.rate = 0.9; // کمی آهسته‌تر برای وضوح بیشتر
-        utterance.pitch = 1;
-
-        utterance.onstart = () => {
-            isSpeaking = true;
-            speakBtn.textContent = t('stopSpeak');
-            speakBtn.classList.add('playing');
-            status.textContent = t('speaking');
-            status.style.color = '#667eea';
-        };
-
-        utterance.onend = () => {
-            isSpeaking = false;
-            speakBtn.textContent = t('speakBtn');
-            speakBtn.classList.remove('playing');
-            if (!isRecording) {
-                status.textContent = t('ready');
-                status.style.color = 'green';
-            }
-        };
-
-        utterance.onerror = () => {
-            isSpeaking = false;
-            speakBtn.textContent = t('speakBtn');
-            speakBtn.classList.remove('playing');
-            status.textContent = t('ttsError');
-            status.style.color = 'red';
-        };
-
-        synth.speak(utterance);
-    });
-}
-
-// ===== بارگذاری تاریخچه =====
-function loadHistory() {
-    if (!historySection || !historyList) return;
-    let history = [];
-    try { history = JSON.parse(localStorage.getItem('typistHistory') || '[]'); } catch (e) { history = []; }
-    
-    if (history.length === 0) {
-        historySection.style.display = 'none';
-        return;
-    }
-    
-    historySection.style.display = 'block';
-    historyList.innerHTML = '';
-    
-    history.forEach(item => {
-        const div = document.createElement('div');
-        div.className = 'history-item';
-        const modeBadge = item.mode === 'fa-to-en' ? '🇮🇷→🇬🇧' : '🇬🇧→🇮🇷';
-        div.innerHTML = `
-            <div class="history-text">${modeBadge} ${item.text}</div>
-            <div class="history-date">${item.date}</div>
-            <div class="history-actions">
-                <button class="load-btn" data-id="${item.id}">📥 Load</button>
-                <button class="delete-btn" data-id="${item.id}">🗑️ Delete</button>
-            </div>
-        `;
-        historyList.appendChild(div);
-    });
-    
-    document.querySelectorAll('.load-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            const id = parseInt(e.target.dataset.id);
-            const item = history.find(h => h.id === id);
-            if (item) {
-                // تغییر حالت به حالت ذخیره شده
-                if (item.mode !== currentMode) {
-                    currentMode = item.mode;
-                    setRecognitionLang();
-                }
-                textArea.textContent = item.text;
-                finalText = item.text + ' ';
-                updateUI();
-                status.textContent = t('loaded');
-                status.style.color = 'green';
-            }
-        });
-    });
-    
-    document.querySelectorAll('.delete-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            const id = parseInt(e.target.dataset.id);
-            const newHistory
