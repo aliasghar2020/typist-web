@@ -84,12 +84,16 @@
         <div class="translation-section" id="translationSection" style="display:none;">
             <div class="section-header">
                 <h3 id="transTitle">🌐 ترجمه</h3>
-                <button id="copyTranslationBtn" class="copy-btn">📋 کپی ترجمه</button>
+                <div class="trans-actions">
+                    <button id="copyTranslationBtn" class="copy-btn">📋 کپی ترجمه</button>
+                    <!-- دکمه جدید: خواندن ترجمه -->
+                    <button id="speakTranslationBtn" class="speak-trans-btn">🔊 خواندن ترجمه</button>
+                </div>
             </div>
             <div class="translation-box" id="translatedText"></div>
         </div>
 
-        <!-- دکمه خواندن متن -->
+        <!-- دکمه خواندن متن اصلی -->
         <button id="speakBtn" class="speak-btn">🔊 خواندن متن</button>
         
         <p id="status">آماده شروع</p>
