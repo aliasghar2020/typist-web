@@ -19,6 +19,7 @@ const translateBtn = document.getElementById('translateBtn');
 const translationSection = document.getElementById('translationSection');
 const translatedText = document.getElementById('translatedText');
 const copyTranslationBtn = document.getElementById('copyTranslationBtn');
+const speakTranslationBtn = document.getElementById('speakTranslationBtn');
 const speakBtn = document.getElementById('speakBtn');
 const textArea = document.getElementById('transcribedText');
 const status = document.getElementById('status');
@@ -47,6 +48,7 @@ const synth = window.speechSynthesis;
 let isSpeaking = false;
 let currentAudio = null;
 let stopRequested = false;
+let currentSpeakingTarget = null; // 'original' یا 'translation'
 
 // بارگذاری زبان‌های ذخیره شده
 let savedInputLang = localStorage.getItem('inputLanguage') || 'fa-IR';
@@ -72,6 +74,7 @@ const ui = {
         ready: '✅ آماده! دکمه میکروفون را بزنید.', recordingStopped: '✅ ضبط متوقف شد.',
         copy: '📋 کپی', share: '📤 اشتراک', save: '💾 ذخیره', clear: '🗑️ پاک',
         translateBtn: '🌐 ترجمه', transTitle: '🌐 ترجمه', copyTrans: '📋 کپی ترجمه',
+        speakTrans: '🔊 خواندن ترجمه',
         noTextCopy: '⚠️ متنی برای کپی نیست.', copied: '📋 کپی شد!',
         noTextShare: '⚠️ متنی برای اشتراک نیست.', shared: '📤 به اشتراک گذاشته شد!',
         whatsappOpened: '📤 واتساپ باز شد!', noTextSave: '⚠️ متنی برای ذخیره نیست.',
@@ -87,7 +90,7 @@ const ui = {
         stopSpeak: '⏹️ توقف', noTextSpeak: '⚠️ متنی برای خواندن نیست.',
         ttsError: '❌ خطا در خواندن متن.', ttsFallback: '🔊 استفاده از موتور محلی...',
         confirmClearHistory: 'همه تاریخچه حذف شود؟',
-        ttsSuccess: '✅ صدا پخش شد!', ttsNoVoice: '❌ صدای فارسی در دستگاه نصب نیست.'
+        ttsSuccess: '✅ صدا پخش شد!', ttsNoVoice: '❌ صدای این زبان در دستگاه نصب نیست.'
     },
     'en': {
         title: 'Typist', inputLangLabel: '🎤 Input Language:', outputLangLabel: '🌐 Output Language:',
@@ -97,6 +100,7 @@ const ui = {
         ready: '✅ Ready! Press the mic button.', recordingStopped: '✅ Recording stopped.',
         copy: '📋 Copy', share: '📤 Share', save: '💾 Save', clear: '🗑️ Clear',
         translateBtn: '🌐 Translate', transTitle: '🌐 Translation', copyTrans: '📋 Copy Translation',
+        speakTrans: '🔊 Read Translation',
         noTextCopy: '⚠️ No text to copy.', copied: '📋 Copied!',
         noTextShare: '⚠️ No text to share.', shared: '📤 Shared!',
         whatsappOpened: '📤 WhatsApp opened!', noTextSave: '⚠️ No text to save.',
@@ -112,7 +116,7 @@ const ui = {
         stopSpeak: '⏹️ Stop', noTextSpeak: '⚠️ No text to read.',
         ttsError: '❌ TTS error.', ttsFallback: '🔊 Using local engine...',
         confirmClearHistory: 'Clear all history?',
-        ttsSuccess: '✅ Audio played!', ttsNoVoice: '❌ Persian voice not installed.'
+        ttsSuccess: '✅ Audio played!', ttsNoVoice: '❌ Voice not installed.'
     }
 };
 
@@ -138,6 +142,7 @@ function updateUI() {
     if (translateBtn) translateBtn.textContent = t('translateBtn');
     if (transTitle) transTitle.textContent = t('transTitle');
     if (copyTranslationBtn) copyTranslationBtn.textContent = t('copyTrans');
+    if (speakTranslationBtn) speakTranslationBtn.textContent = t('speakTrans');
     if (bannerText) bannerText.textContent = t('bannerText');
     if (speakBtn && !isSpeaking) speakBtn.textContent = t('speakBtn');
     
@@ -375,7 +380,7 @@ if (clearHistoryBtn) {
     });
 }
 
-// ===== دکمه ترجمه - با MyMemory (سریع‌ترین رایگان) =====
+// ===== دکمه ترجمه =====
 if (translateBtn) {
     translateBtn.addEventListener('click', async () => {
         const text = textArea.textContent;
@@ -391,7 +396,6 @@ if (translateBtn) {
         translateBtn.textContent = t('translating');
         if (status) { status.textContent = t('translating'); status.style.color = 'blue'; }
         
-        // Timeout 10 ثانیه‌ای برای جلوگیری از هنگ کردن
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 10000);
         
@@ -466,9 +470,14 @@ function stopSpeaking() {
     }
     try { synth.cancel(); } catch (e) {}
     isSpeaking = false;
+    currentSpeakingTarget = null;
     if (speakBtn) {
         speakBtn.textContent = t('speakBtn');
         speakBtn.classList.remove('playing');
+    }
+    if (speakTranslationBtn) {
+        speakTranslationBtn.textContent = t('speakTrans');
+        speakTranslationBtn.classList.remove('playing');
     }
     if (!isRecording && status) {
         status.textContent = t('ready');
@@ -476,12 +485,17 @@ function stopSpeaking() {
     }
 }
 
-// ===== دکمه خواندن متن (TTS) - فقط Web Speech API =====
+// ===== دکمه خواندن متن اصلی =====
 if (speakBtn) {
     speakBtn.addEventListener('click', () => {
-        if (isSpeaking) {
+        if (isSpeaking && currentSpeakingTarget === 'original') {
             stopSpeaking();
             return;
+        }
+        
+        // اگر در حال خواندن ترجمه است، اول متوقف کن
+        if (isSpeaking) {
+            stopSpeaking();
         }
         
         const text = textArea.textContent;
@@ -492,19 +506,60 @@ if (speakBtn) {
         
         const inputLang = inputLanguage ? inputLanguage.value : 'fa-IR';
         
+        currentSpeakingTarget = 'original';
         isSpeaking = true;
         stopRequested = false;
-        if (speakBtn) {
-            speakBtn.textContent = t('stopSpeak');
-            speakBtn.classList.add('playing');
+        speakBtn.textContent = t('stopSpeak');
+        speakBtn.classList.add('playing');
+        if (speakTranslationBtn) {
+            speakTranslationBtn.textContent = t('speakTrans');
+            speakTranslationBtn.classList.remove('playing');
         }
         if (status) {
             status.textContent = t('speaking');
             status.style.color = '#667eea';
         }
         
-        // فقط Web Speech API (بدون سرویس‌های خارجی)
         speakWithWebAPI(text, inputLang);
+    });
+}
+
+// ===== دکمه خواندن ترجمه =====
+if (speakTranslationBtn) {
+    speakTranslationBtn.addEventListener('click', () => {
+        if (isSpeaking && currentSpeakingTarget === 'translation') {
+            stopSpeaking();
+            return;
+        }
+        
+        // اگر در حال خواندن متن اصلی است، اول متوقف کن
+        if (isSpeaking) {
+            stopSpeaking();
+        }
+        
+        const text = translatedText.textContent;
+        if (!text) {
+            if (status) status.textContent = t('noTextSpeak');
+            return;
+        }
+        
+        const outputLang = outputLanguage ? outputLanguage.value : 'en-US';
+        
+        currentSpeakingTarget = 'translation';
+        isSpeaking = true;
+        stopRequested = false;
+        speakTranslationBtn.textContent = t('stopSpeak');
+        speakTranslationBtn.classList.add('playing');
+        if (speakBtn) {
+            speakBtn.textContent = t('speakBtn');
+            speakBtn.classList.remove('playing');
+        }
+        if (status) {
+            status.textContent = t('speaking');
+            status.style.color = '#667eea';
+        }
+        
+        speakWithWebAPI(text, outputLang);
     });
 }
 
@@ -527,6 +582,7 @@ function speakWithWebAPI(text, lang) {
     
     const voices = synth.getVoices();
     console.log('Available voices:', voices.map(v => `${v.name} (${v.lang})`));
+    console.log('Target language:', lang);
     
     let selectedVoice = null;
     
@@ -544,25 +600,14 @@ function speakWithWebAPI(text, lang) {
         selectedVoice = voices.find(v => v.lang.startsWith('ar'));
         if (selectedVoice) {
             console.log('⚠️ Using Arabic voice for Persian:', selectedVoice.name);
-            if (status) status.textContent = '⚠️ استفاده از صدای عربی (فارسی نصب نیست)';
         }
-    }
-    
-    // برای انگلیسی: هر voice انگلیسی
-    if (!selectedVoice && lang === 'en-US') {
-        selectedVoice = voices.find(v => v.lang.startsWith('en'));
     }
     
     if (selectedVoice) {
         utterance.voice = selectedVoice;
         console.log('✅ Using voice:', selectedVoice.name, selectedVoice.lang);
     } else {
-        console.log('⚠️ No matching voice found');
-        if (lang === 'fa-IR') {
-            if (status) { status.textContent = t('ttsNoVoice'); status.style.color = 'orange'; }
-            finishSpeaking();
-            return;
-        }
+        console.log('⚠️ No matching voice found for', lang);
     }
 
     let started = false;
@@ -597,9 +642,14 @@ function speakWithWebAPI(text, lang) {
 
 function finishSpeaking() {
     isSpeaking = false;
+    currentSpeakingTarget = null;
     if (speakBtn) {
         speakBtn.textContent = t('speakBtn');
         speakBtn.classList.remove('playing');
+    }
+    if (speakTranslationBtn) {
+        speakTranslationBtn.textContent = t('speakTrans');
+        speakTranslationBtn.classList.remove('playing');
     }
     if (!isRecording && status) {
         status.textContent = t('ready');
