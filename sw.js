@@ -1,4 +1,4 @@
-const CACHE_NAME = 'typist-v9-tts-fallback';
+const CACHE_NAME = 'typist-v10-fast-tts';
 const ASSETS = [
   './',
   './index.html',
@@ -26,11 +26,10 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // درخواست‌های TTS و ترجمه را از کش رد نکن
+  // درخواست‌های API را از کش رد نکن
   if (event.request.url.includes('mymemory.translated.net') || 
       event.request.url.includes('streamelements.com') ||
-      event.request.url.includes('translate.google.com') ||
-      event.request.url.includes('speech.googleapis.com')) {
+      event.request.url.includes('translate.google.com')) {
     event.respondWith(fetch(event.request));
     return;
   }
