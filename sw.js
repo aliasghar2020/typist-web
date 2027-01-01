@@ -1,4 +1,4 @@
-const CACHE_NAME = 'typist-v6-tts-fixed';
+const CACHE_NAME = 'typist-v7-streamelements';
 const ASSETS = [
   './',
   './index.html',
@@ -28,6 +28,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   // درخواست‌های TTS و ترجمه را از کش رد نکن
   if (event.request.url.includes('mymemory.translated.net') || 
+      event.request.url.includes('streamelements.com') ||
       event.request.url.includes('translate.google.com') ||
       event.request.url.includes('speech.googleapis.com')) {
     event.respondWith(fetch(event.request));
