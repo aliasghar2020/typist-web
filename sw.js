@@ -1,4 +1,4 @@
-const CACHE_NAME = 'typist-v10-fast-tts';
+const CACHE_NAME = 'typist-v11-dual-tts';
 const ASSETS = [
   './',
   './index.html',
@@ -26,7 +26,6 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // درخواست‌های API را از کش رد نکن
   if (event.request.url.includes('mymemory.translated.net') || 
       event.request.url.includes('streamelements.com') ||
       event.request.url.includes('translate.google.com')) {
