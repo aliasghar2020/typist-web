@@ -52,127 +52,72 @@ let stopRequested = false;
 let savedInputLang = localStorage.getItem('inputLanguage') || 'fa-IR';
 let savedOutputLang = localStorage.getItem('outputLanguage') || 'en-US';
 
-// تنظیم مقادیر اولیه
 if (inputLanguage) inputLanguage.value = savedInputLang;
 if (outputLanguage) outputLanguage.value = savedOutputLang;
 
 // ===== نام زبان‌ها =====
 const langNames = {
-    'fa-IR': 'فارسی',
-    'en-US': 'انگلیسی',
-    'ar-SA': 'عربی',
-    'tr-TR': 'ترکی',
-    'fr-FR': 'فرانسوی',
-    'de-DE': 'آلمانی',
-    'es-ES': 'اسپانیایی',
-    'ru-RU': 'روسی',
-    'zh-CN': 'چینی',
-    'ja-JP': 'ژاپنی'
+    'fa-IR': 'فارسی', 'en-US': 'انگلیسی', 'ar-SA': 'عربی',
+    'tr-TR': 'ترکی', 'fr-FR': 'فرانسوی', 'de-DE': 'آلمانی',
+    'es-ES': 'اسپانیایی', 'ru-RU': 'روسی', 'zh-CN': 'چینی', 'ja-JP': 'ژاپنی'
 };
 
 // ===== دیکشنری UI =====
 const ui = {
     'fa': {
-        title: 'تایپیست',
-        inputLangLabel: '🎤 زبان ورودی:',
-        outputLangLabel: '🌐 زبان خروجی:',
-        onlineStatus: 'آنلاین',
-        offlineStatus: 'آفلاین',
-        micStart: '🎤 شروع ضبط',
-        micStop: '⏹️ توقف',
-        listening: '🌐 در حال گوش دادن...',
-        listeningOffline: '📴 در حال گوش دادن (آفلاین)...',
-        ready: '✅ آماده! دکمه میکروفون را بزنید.',
-        recordingStopped: '✅ ضبط متوقف شد.',
-        copy: '📋 کپی',
-        share: '📤 اشتراک',
-        save: '💾 ذخیره',
-        clear: '🗑️ پاک',
-        translateBtn: '🌐 ترجمه',
-        transTitle: '🌐 ترجمه',
-        copyTrans: '📋 کپی ترجمه',
-        noTextCopy: '⚠️ متنی برای کپی نیست.',
-        copied: '📋 کپی شد!',
-        noTextShare: '⚠️ متنی برای اشتراک نیست.',
-        shared: '📤 به اشتراک گذاشته شد!',
-        whatsappOpened: '📤 واتساپ باز شد!',
-        noTextSave: '⚠️ متنی برای ذخیره نیست.',
-        saved: '💾 ذخیره شد!',
-        cleared: '✅ پاک شد.',
-        historyCleared: '🗑️ تاریخچه پاک شد.',
-        noTextTranslate: '⚠️ متنی برای ترجمه نیست.',
-        translating: '⏳ در حال ترجمه...',
-        transDone: '✅ ترجمه انجام شد!',
-        transError: '❌ خطا در ترجمه: ',
+        title: 'تایپیست', inputLangLabel: '🎤 زبان ورودی:', outputLangLabel: '🌐 زبان خروجی:',
+        onlineStatus: 'آنلاین', offlineStatus: 'آفلاین',
+        micStart: '🎤 شروع ضبط', micStop: '⏹️ توقف',
+        listening: '🌐 در حال گوش دادن...', listeningOffline: '📴 در حال گوش دادن (آفلاین)...',
+        ready: '✅ آماده! دکمه میکروفون را بزنید.', recordingStopped: '✅ ضبط متوقف شد.',
+        copy: '📋 کپی', share: '📤 اشتراک', save: '💾 ذخیره', clear: '🗑️ پاک',
+        translateBtn: '🌐 ترجمه', transTitle: '🌐 ترجمه', copyTrans: '📋 کپی ترجمه',
+        noTextCopy: '⚠️ متنی برای کپی نیست.', copied: '📋 کپی شد!',
+        noTextShare: '⚠️ متنی برای اشتراک نیست.', shared: '📤 به اشتراک گذاشته شد!',
+        whatsappOpened: '📤 واتساپ باز شد!', noTextSave: '⚠️ متنی برای ذخیره نیست.',
+        saved: '💾 ذخیره شد!', cleared: '✅ پاک شد.', historyCleared: '🗑️ تاریخچه پاک شد.',
+        noTextTranslate: '⚠️ متنی برای ترجمه نیست.', translating: '⏳ در حال ترجمه...',
+        transDone: '✅ ترجمه انجام شد!', transError: '❌ خطا در ترجمه: ',
         needsInternet: '📴 ترجمه به اینترنت نیاز دارد.',
-        placeholder: 'متن اینجا ظاهر می‌شود...',
-        bannerText: 'نصب تایپیست روی گوشی',
+        placeholder: 'متن اینجا ظاهر می‌شود...', bannerText: 'نصب تایپیست روی گوشی',
         browserNotSupported: '⚠️ مرورگر شما پشتیبانی نمی‌کند. از Chrome استفاده کنید.',
-        micDenied: '❌ دسترسی به میکروفون رد شد.',
-        networkError: '⚠️ خطای شبکه.',
-        offlineTip: '📴 آفلاین: بسته زبان را دانلود کنید.',
-        copyFailed: '❌ کپی ناموفق بود.',
-        loaded: '📥 بارگذاری شد!',
-        speakBtn: '🔊 خواندن متن',
-        speaking: '🔊 در حال خواندن...',
-        stopSpeak: '⏹️ توقف',
-        noTextSpeak: '⚠️ متنی برای خواندن نیست.',
-        ttsError: '❌ خطا در خواندن متن.',
-        ttsFallback: '🔊 استفاده از موتور محلی...',
-        confirmClearHistory: 'همه تاریخچه حذف شود؟'
+        micDenied: '❌ دسترسی به میکروفون رد شد.', networkError: '⚠️ خطای شبکه.',
+        offlineTip: '📴 آفلاین: بسته زبان را دانلود کنید.', copyFailed: '❌ کپی ناموفق بود.',
+        loaded: '📥 بارگذاری شد!', speakBtn: '🔊 خواندن متن', speaking: '🔊 در حال خواندن...',
+        stopSpeak: '⏹️ توقف', noTextSpeak: '⚠️ متنی برای خواندن نیست.',
+        ttsError: '❌ خطا در خواندن متن.', ttsFallback: '🔊 استفاده از موتور محلی...',
+        confirmClearHistory: 'همه تاریخچه حذف شود؟',
+        ttsTrying: '🔊 در حال تلاش...', ttsSuccess: '✅ صدا پخش شد!',
+        ttsAllFailed: '❌ هیچ سرویس TTS در دسترس نیست.'
     },
     'en': {
-        title: 'Typist',
-        inputLangLabel: '🎤 Input Language:',
-        outputLangLabel: '🌐 Output Language:',
-        onlineStatus: 'Online',
-        offlineStatus: 'Offline',
-        micStart: '🎤 Start Recording',
-        micStop: '⏹️ Stop',
-        listening: '🌐 Listening...',
-        listeningOffline: '📴 Listening (Offline)...',
-        ready: '✅ Ready! Press the mic button.',
-        recordingStopped: '✅ Recording stopped.',
-        copy: '📋 Copy',
-        share: '📤 Share',
-        save: '💾 Save',
-        clear: '🗑️ Clear',
-        translateBtn: '🌐 Translate',
-        transTitle: '🌐 Translation',
-        copyTrans: '📋 Copy Translation',
-        noTextCopy: '⚠️ No text to copy.',
-        copied: '📋 Copied!',
-        noTextShare: '⚠️ No text to share.',
-        shared: '📤 Shared!',
-        whatsappOpened: '📤 WhatsApp opened!',
-        noTextSave: '⚠️ No text to save.',
-        saved: '💾 Saved!',
-        cleared: '✅ Cleared.',
-        historyCleared: '🗑️ History cleared.',
-        noTextTranslate: '⚠️ No text to translate.',
-        translating: '⏳ Translating...',
-        transDone: '✅ Translation done!',
-        transError: '❌ Translation error: ',
+        title: 'Typist', inputLangLabel: '🎤 Input Language:', outputLangLabel: '🌐 Output Language:',
+        onlineStatus: 'Online', offlineStatus: 'Offline',
+        micStart: '🎤 Start Recording', micStop: '⏹️ Stop',
+        listening: '🌐 Listening...', listeningOffline: '📴 Listening (Offline)...',
+        ready: '✅ Ready! Press the mic button.', recordingStopped: '✅ Recording stopped.',
+        copy: '📋 Copy', share: '📤 Share', save: '💾 Save', clear: '🗑️ Clear',
+        translateBtn: '🌐 Translate', transTitle: '🌐 Translation', copyTrans: '📋 Copy Translation',
+        noTextCopy: '⚠️ No text to copy.', copied: '📋 Copied!',
+        noTextShare: '⚠️ No text to share.', shared: '📤 Shared!',
+        whatsappOpened: '📤 WhatsApp opened!', noTextSave: '⚠️ No text to save.',
+        saved: '💾 Saved!', cleared: '✅ Cleared.', historyCleared: '🗑️ History cleared.',
+        noTextTranslate: '⚠️ No text to translate.', translating: '⏳ Translating...',
+        transDone: '✅ Translation done!', transError: '❌ Translation error: ',
         needsInternet: '📴 Translation requires internet.',
-        placeholder: 'Text will appear here...',
-        bannerText: 'Install Typist on phone',
+        placeholder: 'Text will appear here...', bannerText: 'Install Typist on phone',
         browserNotSupported: '⚠️ Browser not supported. Use Chrome.',
-        micDenied: '❌ Microphone access denied.',
-        networkError: '⚠️ Network error.',
-        offlineTip: '📴 Offline: Download language pack.',
-        copyFailed: '❌ Copy failed.',
-        loaded: '📥 Loaded!',
-        speakBtn: '🔊 Read Text',
-        speaking: '🔊 Speaking...',
-        stopSpeak: '⏹️ Stop',
-        noTextSpeak: '⚠️ No text to read.',
-        ttsError: '❌ TTS error.',
-        ttsFallback: '🔊 Using local engine...',
-        confirmClearHistory: 'Clear all history?'
+        micDenied: '❌ Microphone access denied.', networkError: '⚠️ Network error.',
+        offlineTip: '📴 Offline: Download language pack.', copyFailed: '❌ Copy failed.',
+        loaded: '📥 Loaded!', speakBtn: '🔊 Read Text', speaking: '🔊 Speaking...',
+        stopSpeak: '⏹️ Stop', noTextSpeak: '⚠️ No text to read.',
+        ttsError: '❌ TTS error.', ttsFallback: '🔊 Using local engine...',
+        confirmClearHistory: 'Clear all history?',
+        ttsTrying: '🔊 Trying...', ttsSuccess: '✅ Audio played!',
+        ttsAllFailed: '❌ No TTS service available.'
     }
 };
 
-// تشخیص زبان UI بر اساس زبان ورودی
 function getUILang() {
     const inputLang = inputLanguage ? inputLanguage.value : 'fa-IR';
     return inputLang === 'fa-IR' ? 'fa' : 'en';
@@ -398,13 +343,7 @@ if (saveBtn) {
             const outputLang = outputLanguage ? outputLanguage.value : 'en-US';
             const loc = inputLang === 'fa-IR' ? 'fa-IR' : 'en-US';
             const dateStr = now.toLocaleDateString(loc) + ' ' + now.toLocaleTimeString(loc, {hour: '2-digit', minute: '2-digit'});
-            history.unshift({ 
-                text: text, 
-                date: dateStr, 
-                id: Date.now(), 
-                inputLang: inputLang,
-                outputLang: outputLang
-            });
+            history.unshift({ text: text, date: dateStr, id: Date.now(), inputLang, outputLang });
             if (history.length > 50) history.pop();
             localStorage.setItem('typistHistory', JSON.stringify(history));
             loadHistory();
@@ -524,7 +463,7 @@ function stopSpeaking() {
     }
 }
 
-// ===== دکمه خواندن متن (TTS) =====
+// ===== دکمه خواندن متن (TTS) - چند سرویس با Fallback =====
 if (speakBtn) {
     speakBtn.addEventListener('click', () => {
         if (isSpeaking) {
@@ -540,7 +479,6 @@ if (speakBtn) {
         
         const inputLang = inputLanguage ? inputLanguage.value : 'fa-IR';
         
-        // شروع پخش
         isSpeaking = true;
         stopRequested = false;
         if (speakBtn) {
@@ -548,52 +486,160 @@ if (speakBtn) {
             speakBtn.classList.add('playing');
         }
         if (status) {
-            status.textContent = t('speaking');
+            status.textContent = t('ttsTrying');
             status.style.color = '#667eea';
         }
         
-        // آنلاین → StreamElements TTS
-        if (isOnline) {
-            speakWithStreamElements(text, inputLang);
-        } 
-        // آفلاین → Web Speech API
-        else {
-            speakWithWebAPI(text, inputLang);
-        }
+        // شروع زنجیره Fallback
+        speakWithFallbackChain(text, inputLang);
     });
 }
 
-// ===== خواندن با StreamElements =====
-function speakWithStreamElements(text, lang) {
+// ===== زنجیره Fallback TTS =====
+function speakWithFallbackChain(text, lang) {
+    const services = [
+        // سرویس ۱: Google Translate TTS (با client=webapp)
+        () => tryGoogleTTS(text, lang),
+        // سرویس ۲: StreamElements
+        () => tryStreamElements(text, lang),
+        // سرویس ۳: Web Speech API با voice عربی (برای فارسی)
+        () => tryWebSpeechAPI(text, lang)
+    ];
+    
+    let serviceIndex = 0;
+    
+    function tryNext() {
+        if (stopRequested) {
+            finishSpeaking();
+            return;
+        }
+        
+        if (serviceIndex >= services.length) {
+            // همه سرویس‌ها شکست خوردند
+            if (status) {
+                status.textContent = t('ttsAllFailed');
+                status.style.color = 'red';
+            }
+            finishSpeaking();
+            return;
+        }
+        
+        const currentService = services[serviceIndex];
+        currentService(() => {
+            serviceIndex++;
+            tryNext();
+        });
+    }
+    
+    tryNext();
+}
+
+function finishSpeaking() {
+    isSpeaking = false;
+    if (speakBtn) {
+        speakBtn.textContent = t('speakBtn');
+        speakBtn.classList.remove('playing');
+    }
+    if (!isRecording && status) {
+        status.textContent = t('ready');
+        status.style.color = 'green';
+    }
+}
+
+// ===== سرویس ۱: Google Translate TTS =====
+function tryGoogleTTS(text, lang, onFail) {
+    if (!isOnline) {
+        onFail();
+        return;
+    }
+    
     const chunks = text.match(/.{1,200}/g) || [text];
     let currentChunk = 0;
+    let success = false;
     
-    // نگاشت زبان به voice
+    // تبدیل lang به کد دو حرفی
+    const langCode = lang.split('-')[0];
+    
+    function playChunk() {
+        if (stopRequested || currentChunk >= chunks.length) {
+            if (success) {
+                if (status) { status.textContent = t('ttsSuccess'); status.style.color = 'green'; }
+                finishSpeaking();
+            } else {
+                onFail();
+            }
+            return;
+        }
+        
+        const chunk = chunks[currentChunk];
+        const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${langCode}&client=webapp&text=${encodeURIComponent(chunk)}`;
+        
+        fetch(url)
+            .then(response => {
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                return response.blob();
+            })
+            .then(blob => {
+                if (stopRequested) return;
+                if (blob.size === 0) {
+                    // پاسخ خالی = سرویس کار نمی‌کند
+                    onFail();
+                    return;
+                }
+                success = true;
+                const audioUrl = URL.createObjectURL(blob);
+                currentAudio = new Audio(audioUrl);
+                currentAudio.onended = () => {
+                    URL.revokeObjectURL(audioUrl);
+                    if (!stopRequested) {
+                        currentChunk++;
+                        playChunk();
+                    }
+                };
+                currentAudio.onerror = () => {
+                    URL.revokeObjectURL(audioUrl);
+                    onFail();
+                };
+                currentAudio.play().catch(() => {
+                    onFail();
+                });
+            })
+            .catch(() => {
+                onFail();
+            });
+    }
+    
+    playChunk();
+}
+
+// ===== سرویس ۲: StreamElements =====
+function tryStreamElements(text, lang, onFail) {
+    if (!isOnline) {
+        onFail();
+        return;
+    }
+    
+    const chunks = text.match(/.{1,200}/g) || [text];
+    let currentChunk = 0;
+    let success = false;
+    
     const voiceMap = {
-        'fa-IR': 'FarhadNeural',
-        'en-US': 'BrianNeural',
-        'ar-SA': 'HamedNeural',
-        'tr-TR': 'EmelNeural',
-        'fr-FR': 'DeniseNeural',
-        'de-DE': 'KatjaNeural',
-        'es-ES': 'ElviraNeural',
-        'ru-RU': 'SvetlanaNeural',
-        'zh-CN': 'XiaoxiaoNeural',
-        'ja-JP': 'NanamiNeural'
+        'fa-IR': 'FarhadNeural', 'en-US': 'BrianNeural',
+        'ar-SA': 'HamedNeural', 'tr-TR': 'EmelNeural',
+        'fr-FR': 'DeniseNeural', 'de-DE': 'KatjaNeural',
+        'es-ES': 'ElviraNeural', 'ru-RU': 'SvetlanaNeural',
+        'zh-CN': 'XiaoxiaoNeural', 'ja-JP': 'NanamiNeural'
     };
     
     const voice = voiceMap[lang] || 'BrianNeural';
     
     function playChunk() {
         if (stopRequested || currentChunk >= chunks.length) {
-            isSpeaking = false;
-            if (speakBtn) {
-                speakBtn.textContent = t('speakBtn');
-                speakBtn.classList.remove('playing');
-            }
-            if (!isRecording && status) {
-                status.textContent = t('ready');
-                status.style.color = 'green';
+            if (success) {
+                if (status) { status.textContent = t('ttsSuccess'); status.style.color = 'green'; }
+                finishSpeaking();
+            } else {
+                onFail();
             }
             return;
         }
@@ -608,6 +654,11 @@ function speakWithStreamElements(text, lang) {
             })
             .then(blob => {
                 if (stopRequested) return;
+                if (blob.size === 0) {
+                    onFail();
+                    return;
+                }
+                success = true;
                 const audioUrl = URL.createObjectURL(blob);
                 currentAudio = new Audio(audioUrl);
                 currentAudio.onended = () => {
@@ -619,38 +670,24 @@ function speakWithStreamElements(text, lang) {
                 };
                 currentAudio.onerror = () => {
                     URL.revokeObjectURL(audioUrl);
-                    if (status) status.textContent = t('ttsFallback');
-                    speakWithWebAPI(chunk, lang);
-                    currentChunk++;
+                    onFail();
                 };
                 currentAudio.play().catch(() => {
-                    if (status) status.textContent = t('ttsFallback');
-                    speakWithWebAPI(chunk, lang);
-                    currentChunk++;
+                    onFail();
                 });
             })
             .catch(() => {
-                if (status) status.textContent = t('ttsFallback');
-                speakWithWebAPI(chunk, lang);
-                currentChunk++;
+                onFail();
             });
     }
     
     playChunk();
 }
 
-// ===== تابع خواندن با Web Speech API =====
-function speakWithWebAPI(text, lang) {
+// ===== سرویس ۳: Web Speech API =====
+function tryWebSpeechAPI(text, lang, onFail) {
     if (!synth) {
-        if (status) {
-            status.textContent = '❌ مرورگر شما از TTS پشتیبانی نمی‌کند.';
-            status.style.color = 'red';
-        }
-        isSpeaking = false;
-        if (speakBtn) {
-            speakBtn.textContent = t('speakBtn');
-            speakBtn.classList.remove('playing');
-        }
+        onFail();
         return;
     }
     
@@ -661,49 +698,65 @@ function speakWithWebAPI(text, lang) {
     utterance.volume = 1;
     
     const voices = synth.getVoices();
-    let selectedVoice = voices.find(v => v.lang === lang);
+    let selectedVoice = null;
+    
+    // اول voice با همان زبان
+    selectedVoice = voices.find(v => v.lang === lang);
+    
+    // اگر نبود، voice با پیشوند مشابه
     if (!selectedVoice) {
         selectedVoice = voices.find(v => v.lang.startsWith(lang.split('-')[0]));
     }
-    if (selectedVoice) utterance.voice = selectedVoice;
+    
+    // اگر برای فارسی نبود، voice عربی استفاده کن (حروف مشترک)
+    if (!selectedVoice && lang === 'fa-IR') {
+        selectedVoice = voices.find(v => v.lang.startsWith('ar'));
+    }
+    
+    // اگر برای عربی نبود، voice ترکی استفاده کن
+    if (!selectedVoice && lang === 'ar-SA') {
+        selectedVoice = voices.find(v => v.lang.startsWith('tr'));
+    }
+    
+    if (selectedVoice) {
+        utterance.voice = selectedVoice;
+        console.log('✅ Using voice:', selectedVoice.name, selectedVoice.lang);
+    } else {
+        console.log('⚠️ No matching voice found, using default');
+    }
 
+    let started = false;
+    
     utterance.onstart = () => {
-        isSpeaking = true;
-        if (speakBtn) {
-            speakBtn.textContent = t('stopSpeak');
-            speakBtn.classList.add('playing');
-        }
-        if (status) {
-            status.textContent = t('speaking');
-            status.style.color = '#667eea';
-        }
+        started = true;
+        if (status) { status.textContent = t('ttsSuccess'); status.style.color = 'green'; }
     };
+    
     utterance.onend = () => {
-        isSpeaking = false;
-        if (speakBtn) {
-            speakBtn.textContent = t('speakBtn');
-            speakBtn.classList.remove('playing');
-        }
-        if (!isRecording && status) {
-            status.textContent = t('ready');
-            status.style.color = 'green';
-        }
+        finishSpeaking();
     };
+    
     utterance.onerror = (event) => {
-        console.error('TTS Error:', event);
-        isSpeaking = false;
-        if (speakBtn) {
-            speakBtn.textContent = t('speakBtn');
-            speakBtn.classList.remove('playing');
-        }
-        if (status) {
-            status.textContent = '❌ خطا: ' + event.error;
-            status.style.color = 'red';
+        console.error('Web Speech API error:', event);
+        if (!started) {
+            onFail();
+        } else {
+            finishSpeaking();
         }
     };
     
-    synth.cancel();
-    synth.speak(utterance);
+    try {
+        synth.cancel();
+        synth.speak(utterance);
+        // اگر بعد از ۳ ثانیه شروع نشد، fail
+        setTimeout(() => {
+            if (!started && !stopRequested) {
+                onFail();
+            }
+        }, 3000);
+    } catch (e) {
+        onFail();
+    }
 }
 
 // ===== بارگذاری تاریخچه =====
@@ -761,16 +814,9 @@ function loadHistory() {
 
 function getFlag(lang) {
     const flags = {
-        'fa-IR': '🇮🇷',
-        'en-US': '🇬🇧',
-        'ar-SA': '🇸🇦',
-        'tr-TR': '🇹🇷',
-        'fr-FR': '🇫🇷',
-        'de-DE': '🇩🇪',
-        'es-ES': '🇪🇸',
-        'ru-RU': '🇷🇺',
-        'zh-CN': '🇨🇳',
-        'ja-JP': '🇯🇵'
+        'fa-IR': '🇮🇷', 'en-US': '🇬🇧', 'ar-SA': '🇸🇦',
+        'tr-TR': '🇹🇷', 'fr-FR': '🇫🇷', 'de-DE': '🇩🇪',
+        'es-ES': '🇪🇸', 'ru-RU': '🇷🇺', 'zh-CN': '🇨🇳', 'ja-JP': '🇯🇵'
     };
     return flags[lang] || '🌐';
 }
