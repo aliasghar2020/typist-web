@@ -184,9 +184,17 @@ h1 { text-align: center; color: #333; margin-bottom: 15px; transition: all 0.3s;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .section-header h3 { font-size: 16px; color: #333; margin: 0; }
+
+.trans-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
 
 .copy-btn {
     padding: 6px 12px;
@@ -198,6 +206,22 @@ h1 { text-align: center; color: #333; margin-bottom: 15px; transition: all 0.3s;
     cursor: pointer;
 }
 .copy-btn:active { transform: scale(0.95); }
+
+/* دکمه خواندن ترجمه */
+.speak-trans-btn {
+    padding: 6px 12px;
+    font-size: 12px;
+    background: #667eea;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+.speak-trans-btn:active { transform: scale(0.95); }
+.speak-trans-btn.playing {
+    background: #e74c3c;
+    animation: pulse 1.5s infinite;
+}
 
 .translation-box {
     background: white;
