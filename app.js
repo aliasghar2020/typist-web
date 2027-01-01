@@ -1,4 +1,4 @@
-// ===== نمایش خطاها روی صفحه (برای عیب‌یابی) =====
+// ===== نمایش خطاها روی صفحه =====
 window.onerror = function(msg, url, line) {
     const s = document.getElementById('status');
     if (s) {
@@ -27,9 +27,10 @@ const historyList = document.getElementById('historyList');
 const connectionStatus = document.getElementById('connectionStatus');
 const statusIcon = document.getElementById('statusIcon');
 const statusText = document.getElementById('statusText');
-const langToggleBtn = document.getElementById('langToggleBtn');
-const langIcon = document.getElementById('langIcon');
-const langText = document.getElementById('langText');
+const inputLanguage = document.getElementById('inputLanguage');
+const outputLanguage = document.getElementById('outputLanguage');
+const inputLangLabel = document.getElementById('inputLangLabel');
+const outputLangLabel = document.getElementById('outputLangLabel');
 const appTitle = document.getElementById('appTitle');
 const transTitle = document.getElementById('transTitle');
 const bannerText = document.getElementById('bannerText');
@@ -40,7 +41,6 @@ let recognition = null;
 let isRecording = false;
 let finalText = '';
 let isOnline = navigator.onLine;
-let currentMode = localStorage.getItem('typistMode') || 'fa-to-en';
 
 // TTS
 const synth = window.speechSynthesis;
@@ -48,14 +48,36 @@ let isSpeaking = false;
 let currentAudio = null;
 let stopRequested = false;
 
+// بارگذاری زبان‌های ذخیره شده
+let savedInputLang = localStorage.getItem('inputLanguage') || 'fa-IR';
+let savedOutputLang = localStorage.getItem('outputLanguage') || 'en-US';
+
+// تنظیم مقادیر اولیه
+if (inputLanguage) inputLanguage.value = savedInputLang;
+if (outputLanguage) outputLanguage.value = savedOutputLang;
+
+// ===== نام زبان‌ها =====
+const langNames = {
+    'fa-IR': 'فارسی',
+    'en-US': 'انگلیسی',
+    'ar-SA': 'عربی',
+    'tr-TR': 'ترکی',
+    'fr-FR': 'فرانسوی',
+    'de-DE': 'آلمانی',
+    'es-ES': 'اسپانیایی',
+    'ru-RU': 'روسی',
+    'zh-CN': 'چینی',
+    'ja-JP': 'ژاپنی'
+};
+
 // ===== دیکشنری UI =====
 const ui = {
-    'fa-to-en': {
+    'fa': {
         title: 'تایپیست',
-        langIcon: '🇮🇷→🇬🇧',
-        langText: 'تغییر به انگلیسی',
-        onlineStatus: 'آنلاین - فارسی → انگلیسی',
-        offlineStatus: 'آفلاین - مدل محلی فارسی',
+        inputLangLabel: '🎤 زبان ورودی:',
+        outputLangLabel: '🌐 زبان خروجی:',
+        onlineStatus: 'آنلاین',
+        offlineStatus: 'آفلاین',
         micStart: '🎤 شروع ضبط',
         micStop: '⏹️ توقف',
         listening: '🌐 در حال گوش دادن...',
@@ -66,8 +88,8 @@ const ui = {
         share: '📤 اشتراک',
         save: '💾 ذخیره',
         clear: '🗑️ پاک',
-        translateBtn: '🌐 ترجمه به انگلیسی',
-        transTitle: '🌐 ترجمه انگلیسی',
+        translateBtn: '🌐 ترجمه',
+        transTitle: '🌐 ترجمه',
         copyTrans: '📋 کپی ترجمه',
         noTextCopy: '⚠️ متنی برای کپی نیست.',
         copied: '📋 کپی شد!',
@@ -88,7 +110,7 @@ const ui = {
         browserNotSupported: '⚠️ مرورگر شما پشتیبانی نمی‌کند. از Chrome استفاده کنید.',
         micDenied: '❌ دسترسی به میکروفون رد شد.',
         networkError: '⚠️ خطای شبکه.',
-        offlineTip: '📴 آفلاین: بسته فارسی را دانلود کنید.',
+        offlineTip: '📴 آفلاین: بسته زبان را دانلود کنید.',
         copyFailed: '❌ کپی ناموفق بود.',
         loaded: '📥 بارگذاری شد!',
         speakBtn: '🔊 خواندن متن',
@@ -97,14 +119,14 @@ const ui = {
         noTextSpeak: '⚠️ متنی برای خواندن نیست.',
         ttsError: '❌ خطا در خواندن متن.',
         ttsFallback: '🔊 استفاده از موتور محلی...',
-        ttsPersian: '🔊 در حال خواندن فارسی...'
+        confirmClearHistory: 'همه تاریخچه حذف شود؟'
     },
-    'en-to-fa': {
+    'en': {
         title: 'Typist',
-        langIcon: '🇬🇧→🇮🇷',
-        langText: 'Switch to Persian',
-        onlineStatus: 'Online - English → Persian',
-        offlineStatus: 'Offline - Local English Model',
+        inputLangLabel: '🎤 Input Language:',
+        outputLangLabel: '🌐 Output Language:',
+        onlineStatus: 'Online',
+        offlineStatus: 'Offline',
         micStart: '🎤 Start Recording',
         micStop: '⏹️ Stop',
         listening: '🌐 Listening...',
@@ -115,8 +137,8 @@ const ui = {
         share: '📤 Share',
         save: '💾 Save',
         clear: '🗑️ Clear',
-        translateBtn: '🌐 Translate to Persian',
-        transTitle: '🌐 Persian Translation',
+        translateBtn: '🌐 Translate',
+        transTitle: '🌐 Translation',
         copyTrans: '📋 Copy Translation',
         noTextCopy: '⚠️ No text to copy.',
         copied: '📋 Copied!',
@@ -146,21 +168,25 @@ const ui = {
         noTextSpeak: '⚠️ No text to read.',
         ttsError: '❌ TTS error.',
         ttsFallback: '🔊 Using local engine...',
-        ttsPersian: '🔊 Reading Persian...'
+        confirmClearHistory: 'Clear all history?'
     }
 };
 
-// ===== توابع کمکی =====
+// تشخیص زبان UI بر اساس زبان ورودی
+function getUILang() {
+    const inputLang = inputLanguage ? inputLanguage.value : 'fa-IR';
+    return inputLang === 'fa-IR' ? 'fa' : 'en';
+}
+
 function t(key) {
-    return ui[currentMode][key] || ui['fa-to-en'][key];
+    const uiLang = getUILang();
+    return ui[uiLang][key] || ui['fa'][key];
 }
 
 function updateUI() {
-    localStorage.setItem('typistMode', currentMode);
-    
     if (appTitle) appTitle.textContent = t('title');
-    if (langIcon) langIcon.textContent = t('langIcon');
-    if (langText) langText.textContent = t('langText');
+    if (inputLangLabel) inputLangLabel.textContent = t('inputLangLabel');
+    if (outputLangLabel) outputLangLabel.textContent = t('outputLangLabel');
     if (micButton) micButton.textContent = isRecording ? t('micStop') : t('micStart');
     if (copyBtn) copyBtn.textContent = t('copy');
     if (shareBtn) shareBtn.textContent = t('share');
@@ -171,16 +197,6 @@ function updateUI() {
     if (copyTranslationBtn) copyTranslationBtn.textContent = t('copyTrans');
     if (bannerText) bannerText.textContent = t('bannerText');
     if (speakBtn && !isSpeaking) speakBtn.textContent = t('speakBtn');
-    
-    if (currentMode === 'en-to-fa') {
-        document.documentElement.dir = 'ltr';
-        document.documentElement.lang = 'en';
-        if (textArea) { textArea.style.direction = 'ltr'; textArea.style.textAlign = 'left'; }
-    } else {
-        document.documentElement.dir = 'rtl';
-        document.documentElement.lang = 'fa';
-        if (textArea) { textArea.style.direction = 'rtl'; textArea.style.textAlign = 'right'; }
-    }
     
     updateConnectionStatus();
     
@@ -193,14 +209,19 @@ function updateUI() {
 function updateConnectionStatus() {
     isOnline = navigator.onLine;
     if (connectionStatus) {
+        const inputLang = inputLanguage ? inputLanguage.value : 'fa-IR';
+        const outputLang = outputLanguage ? outputLanguage.value : 'en-US';
+        const inputName = langNames[inputLang] || inputLang;
+        const outputName = langNames[outputLang] || outputLang;
+        
         if (isOnline) {
             connectionStatus.className = 'status-bar online';
             if (statusIcon) statusIcon.textContent = '🌐';
-            if (statusText) statusText.textContent = t('onlineStatus');
+            if (statusText) statusText.textContent = `${t('onlineStatus')} - ${inputName} → ${outputName}`;
         } else {
             connectionStatus.className = 'status-bar offline';
             if (statusIcon) statusIcon.textContent = '📴';
-            if (statusText) statusText.textContent = t('offlineStatus');
+            if (statusText) statusText.textContent = `${t('offlineStatus')} - ${inputName}`;
         }
     }
 }
@@ -259,20 +280,25 @@ function setupRecognition() {
 
 function setRecognitionLang() {
     if (!recognition) return;
-    recognition.lang = currentMode === 'fa-to-en' ? 'fa-IR' : 'en-US';
+    const inputLang = inputLanguage ? inputLanguage.value : 'fa-IR';
+    recognition.lang = inputLang;
 }
 
-// ===== دکمه تغییر زبان =====
-if (langToggleBtn) {
-    langToggleBtn.addEventListener('click', () => {
-        currentMode = currentMode === 'fa-to-en' ? 'en-to-fa' : 'fa-to-en';
-        if (isRecording) stopRecording();
-        if (isSpeaking) stopSpeaking();
-        if (textArea) textArea.textContent = t('placeholder');
-        finalText = '';
-        if (translationSection) translationSection.style.display = 'none';
-        if (translatedText) translatedText.textContent = '';
+// ===== تغییر زبان ورودی =====
+if (inputLanguage) {
+    inputLanguage.addEventListener('change', () => {
+        localStorage.setItem('inputLanguage', inputLanguage.value);
         setRecognitionLang();
+        updateConnectionStatus();
+        updateUI();
+    });
+}
+
+// ===== تغییر زبان خروجی =====
+if (outputLanguage) {
+    outputLanguage.addEventListener('change', () => {
+        localStorage.setItem('outputLanguage', outputLanguage.value);
+        updateConnectionStatus();
         updateUI();
     });
 }
@@ -368,9 +394,17 @@ if (saveBtn) {
         try {
             const history = JSON.parse(localStorage.getItem('typistHistory') || '[]');
             const now = new Date();
-            const loc = currentMode === 'fa-to-en' ? 'fa-IR' : 'en-US';
+            const inputLang = inputLanguage ? inputLanguage.value : 'fa-IR';
+            const outputLang = outputLanguage ? outputLanguage.value : 'en-US';
+            const loc = inputLang === 'fa-IR' ? 'fa-IR' : 'en-US';
             const dateStr = now.toLocaleDateString(loc) + ' ' + now.toLocaleTimeString(loc, {hour: '2-digit', minute: '2-digit'});
-            history.unshift({ text: text, date: dateStr, id: Date.now(), mode: currentMode });
+            history.unshift({ 
+                text: text, 
+                date: dateStr, 
+                id: Date.now(), 
+                inputLang: inputLang,
+                outputLang: outputLang
+            });
             if (history.length > 50) history.pop();
             localStorage.setItem('typistHistory', JSON.stringify(history));
             loadHistory();
@@ -396,7 +430,7 @@ if (clearBtn) {
 // ===== دکمه حذف تاریخچه =====
 if (clearHistoryBtn) {
     clearHistoryBtn.addEventListener('click', () => {
-        if (window.confirm(currentMode === 'fa-to-en' ? 'همه تاریخچه حذف شود؟' : 'Clear all history?')) {
+        if (window.confirm(t('confirmClearHistory'))) {
             localStorage.removeItem('typistHistory');
             loadHistory();
             if (status) status.textContent = t('historyCleared');
@@ -420,18 +454,23 @@ if (translateBtn) {
         translateBtn.textContent = t('translating');
         if (status) { status.textContent = t('translating'); status.style.color = 'blue'; }
         try {
-            const langPair = currentMode === 'fa-to-en' ? 'fa|en' : 'en|fa';
+            const inputLang = inputLanguage ? inputLanguage.value : 'fa-IR';
+            const outputLang = outputLanguage ? outputLanguage.value : 'en-US';
+            const inputCode = inputLang.split('-')[0];
+            const outputCode = outputLang.split('-')[0];
+            const langPair = `${inputCode}|${outputCode}`;
+            
             const response = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${langPair}`);
             const data = await response.json();
             if (data.responseStatus === 200) {
                 if (translatedText) translatedText.textContent = data.responseData.translatedText;
                 if (translatedText) {
-                    if (currentMode === 'fa-to-en') {
-                        translatedText.style.direction = 'ltr';
-                        translatedText.style.textAlign = 'left';
-                    } else {
+                    if (outputLang === 'fa-IR' || outputLang === 'ar-SA') {
                         translatedText.style.direction = 'rtl';
                         translatedText.style.textAlign = 'right';
+                    } else {
+                        translatedText.style.direction = 'ltr';
+                        translatedText.style.textAlign = 'left';
                     }
                 }
                 if (translationSection) translationSection.style.display = 'block';
@@ -499,13 +538,7 @@ if (speakBtn) {
             return;
         }
         
-        // تشخیص زبان متن
-        const hasPersian = /[\u0600-\u06FF]/.test(text);
-        const hasLatin = /[a-zA-Z]/.test(text);
-        let lang = currentMode === 'fa-to-en' ? 'fa-IR' : 'en-US';
-        
-        if (hasPersian && !hasLatin) lang = 'fa-IR';
-        else if (hasLatin && !hasPersian) lang = 'en-US';
+        const inputLang = inputLanguage ? inputLanguage.value : 'fa-IR';
         
         // شروع پخش
         isSpeaking = true;
@@ -519,25 +552,37 @@ if (speakBtn) {
             status.style.color = '#667eea';
         }
         
-        // فارسی + آنلاین → StreamElements TTS
-        if (lang === 'fa-IR' && isOnline) {
-            speakPersianStreamElements(text);
+        // آنلاین → StreamElements TTS
+        if (isOnline) {
+            speakWithStreamElements(text, inputLang);
         } 
-        // انگلیسی + آنلاین → StreamElements TTS
-        else if (lang === 'en-US' && isOnline) {
-            speakEnglishStreamElements(text);
-        }
         // آفلاین → Web Speech API
         else {
-            speakWithWebAPI(text, lang);
+            speakWithWebAPI(text, inputLang);
         }
     });
 }
 
-// ===== خواندن فارسی با StreamElements =====
-function speakPersianStreamElements(text) {
+// ===== خواندن با StreamElements =====
+function speakWithStreamElements(text, lang) {
     const chunks = text.match(/.{1,200}/g) || [text];
     let currentChunk = 0;
+    
+    // نگاشت زبان به voice
+    const voiceMap = {
+        'fa-IR': 'FarhadNeural',
+        'en-US': 'BrianNeural',
+        'ar-SA': 'HamedNeural',
+        'tr-TR': 'EmelNeural',
+        'fr-FR': 'DeniseNeural',
+        'de-DE': 'KatjaNeural',
+        'es-ES': 'ElviraNeural',
+        'ru-RU': 'SvetlanaNeural',
+        'zh-CN': 'XiaoxiaoNeural',
+        'ja-JP': 'NanamiNeural'
+    };
+    
+    const voice = voiceMap[lang] || 'BrianNeural';
     
     function playChunk() {
         if (stopRequested || currentChunk >= chunks.length) {
@@ -554,8 +599,7 @@ function speakPersianStreamElements(text) {
         }
         
         const chunk = chunks[currentChunk];
-        // صدای فارسی مرد: FarhadNeural
-        const url = `https://api.streamelements.com/kappa/v2/speech?voice=FarhadNeural&text=${encodeURIComponent(chunk)}`;
+        const url = `https://api.streamelements.com/kappa/v2/speech?voice=${voice}&text=${encodeURIComponent(chunk)}`;
         
         fetch(url)
             .then(response => {
@@ -575,21 +619,19 @@ function speakPersianStreamElements(text) {
                 };
                 currentAudio.onerror = () => {
                     URL.revokeObjectURL(audioUrl);
-                    // Fallback به Web Speech API
                     if (status) status.textContent = t('ttsFallback');
-                    speakWithWebAPI(chunk, 'fa-IR');
+                    speakWithWebAPI(chunk, lang);
                     currentChunk++;
                 };
                 currentAudio.play().catch(() => {
                     if (status) status.textContent = t('ttsFallback');
-                    speakWithWebAPI(chunk, 'fa-IR');
+                    speakWithWebAPI(chunk, lang);
                     currentChunk++;
                 });
             })
             .catch(() => {
-                // Fallback به Web Speech API
                 if (status) status.textContent = t('ttsFallback');
-                speakWithWebAPI(chunk, 'fa-IR');
+                speakWithWebAPI(chunk, lang);
                 currentChunk++;
             });
     }
@@ -597,65 +639,7 @@ function speakPersianStreamElements(text) {
     playChunk();
 }
 
-// ===== خواندن انگلیسی با StreamElements =====
-function speakEnglishStreamElements(text) {
-    const chunks = text.match(/.{1,200}/g) || [text];
-    let currentChunk = 0;
-    
-    function playChunk() {
-        if (stopRequested || currentChunk >= chunks.length) {
-            isSpeaking = false;
-            if (speakBtn) {
-                speakBtn.textContent = t('speakBtn');
-                speakBtn.classList.remove('playing');
-            }
-            if (!isRecording && status) {
-                status.textContent = t('ready');
-                status.style.color = 'green';
-            }
-            return;
-        }
-        
-        const chunk = chunks[currentChunk];
-        // صدای انگلیسی زن: BrianNeural
-        const url = `https://api.streamelements.com/kappa/v2/speech?voice=BrianNeural&text=${encodeURIComponent(chunk)}`;
-        
-        fetch(url)
-            .then(response => {
-                if (!response.ok) throw new Error('HTTP ' + response.status);
-                return response.blob();
-            })
-            .then(blob => {
-                if (stopRequested) return;
-                const audioUrl = URL.createObjectURL(blob);
-                currentAudio = new Audio(audioUrl);
-                currentAudio.onended = () => {
-                    URL.revokeObjectURL(audioUrl);
-                    if (!stopRequested) {
-                        currentChunk++;
-                        playChunk();
-                    }
-                };
-                currentAudio.onerror = () => {
-                    URL.revokeObjectURL(audioUrl);
-                    speakWithWebAPI(chunk, 'en-US');
-                    currentChunk++;
-                };
-                currentAudio.play().catch(() => {
-                    speakWithWebAPI(chunk, 'en-US');
-                    currentChunk++;
-                });
-            })
-            .catch(() => {
-                speakWithWebAPI(chunk, 'en-US');
-                currentChunk++;
-            });
-    }
-    
-    playChunk();
-}
-
-// ===== تابع خواندن با Web Speech API (Fallback) =====
+// ===== تابع خواندن با Web Speech API =====
 function speakWithWebAPI(text, lang) {
     if (!synth) {
         if (status) {
@@ -676,17 +660,11 @@ function speakWithWebAPI(text, lang) {
     utterance.pitch = 1;
     utterance.volume = 1;
     
-    // پیدا کردن voice مناسب
     const voices = synth.getVoices();
-    let selectedVoice = null;
-    
-    if (lang === 'fa-IR') {
-        selectedVoice = voices.find(v => v.lang === 'fa-IR' || v.lang === 'fa');
-        if (!selectedVoice) selectedVoice = voices.find(v => v.lang.startsWith('ar'));
-    } else if (lang === 'en-US') {
-        selectedVoice = voices.find(v => v.lang.startsWith('en'));
+    let selectedVoice = voices.find(v => v.lang === lang);
+    if (!selectedVoice) {
+        selectedVoice = voices.find(v => v.lang.startsWith(lang.split('-')[0]));
     }
-    
     if (selectedVoice) utterance.voice = selectedVoice;
 
     utterance.onstart = () => {
@@ -742,9 +720,10 @@ function loadHistory() {
     history.forEach(item => {
         const div = document.createElement('div');
         div.className = 'history-item';
-        const badge = item.mode === 'fa-to-en' ? '🇮🇷→🇬🇧' : '🇬🇧→🇮🇷';
+        const inputFlag = getFlag(item.inputLang || 'fa-IR');
+        const outputFlag = getFlag(item.outputLang || 'en-US');
         div.innerHTML = `
-            <div class="history-text">${badge} ${item.text}</div>
+            <div class="history-text">${inputFlag}→${outputFlag} ${item.text}</div>
             <div class="history-date">${item.date}</div>
             <div class="history-actions">
                 <button class="load-btn" data-id="${item.id}">📥 بارگذاری</button>
@@ -758,10 +737,11 @@ function loadHistory() {
             const id = parseInt(e.target.dataset.id);
             const item = history.find(h => h.id === id);
             if (item) {
-                if (item.mode && item.mode !== currentMode) {
-                    currentMode = item.mode;
-                    setRecognitionLang();
-                }
+                if (item.inputLang && inputLanguage) inputLanguage.value = item.inputLang;
+                if (item.outputLang && outputLanguage) outputLanguage.value = item.outputLang;
+                localStorage.setItem('inputLanguage', item.inputLang || 'fa-IR');
+                localStorage.setItem('outputLanguage', item.outputLang || 'en-US');
+                setRecognitionLang();
                 if (textArea) textArea.textContent = item.text;
                 finalText = item.text + ' ';
                 updateUI();
@@ -777,6 +757,22 @@ function loadHistory() {
             loadHistory();
         });
     });
+}
+
+function getFlag(lang) {
+    const flags = {
+        'fa-IR': '🇮🇷',
+        'en-US': '🇬🇧',
+        'ar-SA': '🇸🇦',
+        'tr-TR': '🇹🇷',
+        'fr-FR': '🇫🇷',
+        'de-DE': '🇩🇪',
+        'es-ES': '🇪🇸',
+        'ru-RU': '🇷🇺',
+        'zh-CN': '🇨🇳',
+        'ja-JP': '🇯🇵'
+    };
+    return flags[lang] || '🌐';
 }
 
 // ===== تابع کمکی کپی =====
