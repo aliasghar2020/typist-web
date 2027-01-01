@@ -1,4 +1,4 @@
-const CACHE_NAME = 'typist-v7-streamelements';
+const CACHE_NAME = 'typist-v9-tts-fallback';
 const ASSETS = [
   './',
   './index.html',
